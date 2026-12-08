@@ -1,0 +1,7 @@
+.git
+.next
+node_modules
+*.rar
+*.zip
+*.tar.gz
+temp_*
