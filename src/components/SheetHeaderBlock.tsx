@@ -51,19 +51,19 @@ interface CellDef {
 }
 
 const LEFT_CELLS: CellDef[] = [
+  { field: 'documentNumber', label: 'เลขที่ :', mono: true },
+  { field: 'attnName', label: 'เรียน :', placeholder: 'เช่น ผู้จัดการฝ่ายวิศวกรรม' },
   { field: 'customerName', label: 'ลูกค้า :', placeholder: 'พิมพ์ค้นหาชื่อลูกค้า / หน่วยงาน หรือบริษัท' },
   { field: 'customerAddress', label: 'ที่อยู่ :', placeholder: 'ที่อยู่ / สาขา / ที่ตั้ง' },
-  { field: 'title', label: 'ชื่องาน', placeholder: 'เช่น งานซ่อมบำรุงเปลี่ยนวาล์วดับเพลิง ชั้น 2', required: true },
-  { field: 'workingLocation', label: 'สถานที่', placeholder: 'เช่น แผนกคลังยา ชั้น 1 อาคาร PA' },
-  { field: 'attnName', label: 'เรียน', placeholder: 'เช่น ผู้จัดการฝ่ายวิศวกรรม' },
+  { field: 'title', label: 'ชื่องาน :', placeholder: 'เช่น งานกั้นพื้นที่ด้วยกระจกอลูมิเนียม', required: true },
 ];
 
 const RIGHT_CELLS: (CellDef | null)[] = [
-  { field: 'documentNumber', label: 'QUOTATION NO :', mono: true },
-  { field: 'documentDate', label: 'วันที่ / DATE :', type: 'date' },
-  { field: 'contactPerson', label: 'CONTACT :', placeholder: 'ผู้ประสานงาน' },
-  { field: 'contactPhone', label: 'โทรศัพท์ :', placeholder: 'เช่น 08X-XXX-XXXX' },
-  null, // "หน้า :" row — page number is produced at print time
+  { field: 'documentDate', label: 'วันที่ :', type: 'date' },
+  { field: 'contactPerson', label: 'ผู้ติดต่อ :', placeholder: 'ชื่อผู้ประสานงาน' },
+  { field: 'contactPhone', label: 'โทรศัพท์ :', placeholder: 'เช่น 097-5651656' },
+  null,
+  { field: 'workingLocation', label: 'สถานที่ :', placeholder: 'เช่น ชั้น 1 อาคาร B' },
 ];
 
 const LABEL_CLASS =
@@ -122,9 +122,9 @@ export function SheetHeaderBlock({
     onPickCustomer?.(customer.id);
     setCustomerDropdownOpen(false);
     setHighlightIdx(-1);
-    // If address was auto-filled, jump straight to job title (row 2); otherwise jump to address (row 1)
+    // If address was auto-filled, jump straight to job title (row 4); otherwise jump to address (row 3)
     setTimeout(() => {
-      focusCell('L', customer.address ? 2 : 1);
+      focusCell('L', customer.address ? 4 : 3);
     }, 0);
   };
 
@@ -254,7 +254,7 @@ export function SheetHeaderBlock({
                     tabIndex={-1}
                     onClick={() => {
                       setCustomerDropdownOpen((prev) => !prev);
-                      inputRefs.current['L-0']?.focus();
+                      inputRefs.current['L-2']?.focus();
                     }}
                     title="เลือกลูกค้า / หน่วยงานจากรายชื่อ"
                     aria-label="เลือกลูกค้าจากรายชื่อ"

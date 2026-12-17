@@ -155,11 +155,12 @@ function DocumentPrintContent() {
   }
 
   const company = settings || {
-    companyNameTh: 'บริษัท ช่างพราว เอ็นจิเนียริ่ง จำกัด',
+    companyNameTh: 'บริษัท ช่างพราวด์ เอ็นจิเนียริ่ง จำกัด',
     companyNameEn: 'CHANG PROUND ENGINEERING CO., LTD.',
-    address: '',
-    phone: '',
-    email: '',
+    address: 'เลขที่ 199/4 ถนนกรุงเทพกรีฑา แขวงหัวหมาก เขตบางกะปิ กรุงเทพมหานคร 10240',
+    phone: '097-5651656',
+    taxId: '0105569102271',
+    email: 'Changpround.en@gmail.com',
   };
 
   const hasAttachment = Boolean(activeRev?.attachmentUrl);

@@ -30,11 +30,12 @@ export default function QuotationPaper({
   if (!document || !activeRev) return null;
 
   const company = customCompany || {
-    companyNameTh: 'บริษัท ช่างพราว เอ็นจิเนียริ่ง จำกัด',
+    companyNameTh: 'บริษัท ช่างพราวด์ เอ็นจิเนียริ่ง จำกัด',
     companyNameEn: 'CHANG PROUND ENGINEERING CO., LTD.',
-    address: '',
-    phone: '',
-    email: '',
+    address: 'เลขที่ 199/4 ถนนกรุงเทพกรีฑา แขวงหัวหมาก เขตบางกะปิ กรุงเทพมหานคร 10240',
+    phone: '097-5651656',
+    taxId: '0105569102271',
+    email: 'Changpround.en@gmail.com',
   };
 
   // Flatten categories/items and compute totals (Overhead & Profit included; label shown cleanly without % / rate)
@@ -77,9 +78,9 @@ export default function QuotationPaper({
     grandTotal = Math.round((totalBeforeVat + vatAmount) * 100) / 100;
   }
 
-  const formattedDocDate = activeRev?.documentDate
-    ? new Date(activeRev.documentDate).toLocaleDateString('th-TH')
-    : new Date().toLocaleDateString('th-TH');
+  const docDateObj = activeRev?.documentDate ? new Date(activeRev.documentDate) : new Date();
+  const formattedDocDate = docDateObj.toLocaleDateString('th-TH');
+  const formattedSlashDate = `${docDateObj.getDate()} / ${docDateObj.getMonth() + 1} / ${docDateObj.getFullYear() + 543}`;
 
   // Support both live preview (`sitePhotos`) and saved DB revisions (`sitePhotoUrl`)
   const photos = parseSitePhotos(activeRev?.sitePhotos ?? activeRev?.sitePhotoUrl);
@@ -100,119 +101,136 @@ export default function QuotationPaper({
   const totalPages = boqPages.length + photoPages.length;
   const summaryRowSpan = 5;
 
+  const displayDocTitle =
+    document.documentType === 'BOQ'
+      ? 'ใบแสดงปริมาณงานและราคา / BOQ'
+      : 'ใบเสนอราคา / QUOTATION';
+
+  const displayDocNo =
+    activeRev?.revisionNumber > 0
+      ? `${document.documentNumber} R.${activeRev.revisionNumber}`
+      : document.documentNumber;
+
   const renderHeaderAndInfo = (pageNumber: number) => (
     <>
-      {/* Header & Logo */}
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-3">
-          <div className="relative w-24 sm:w-28 h-14 shrink-0">
-            <img
-              src={company.logoUrl || '/cp-icon-transparent.png'}
-              alt="Chang Pround Engineering Logo"
-              className="w-full h-full object-contain object-left"
-              onError={(e) => {
-                (e.target as HTMLElement).style.display = 'none';
-              }}
-            />
-          </div>
+      {/* Top Company Header & Full Logo */}
+      <div className="flex items-center gap-4 pb-2">
+        <div className="relative w-44 sm:w-52 h-14 shrink-0">
+          <img
+            src={company.logoUrl || '/cp-logo.png'}
+            alt="Chang Pround Engineering Logo"
+            className="w-full h-full object-contain object-left"
+            onError={(e) => {
+              (e.target as HTMLElement).style.display = 'none';
+            }}
+          />
+        </div>
 
-          <div className="space-y-0.5">
-            <h1 className="text-sm sm:text-base font-bold text-blue-900 leading-tight">
-              {company.companyNameTh}
-            </h1>
-            <h2 className="text-xs sm:text-sm font-bold text-blue-900 tracking-wide">
-              {company.companyNameEn}
-            </h2>
-            {company.address ? (
-              <p className="text-[9.5px] sm:text-[10px] text-black whitespace-nowrap">
-                {company.address}
-              </p>
-            ) : null}
-            {(company.phone || company.email) ? (
-              <p className="text-[9.5px] sm:text-[10px] text-black whitespace-nowrap">
-                {company.phone ? (
-                  <>
-                    เบอร์โทร (Tel).{' '}
+        <div className="flex-1 space-y-0.5 text-black">
+          <h1 className="text-base sm:text-lg font-bold leading-tight">
+            {company.companyNameTh || 'บริษัท ช่างพราวด์ เอ็นจิเนียริ่ง จำกัด'}
+          </h1>
+          {company.address ? (
+            <p className="text-[10px] sm:text-[10.5px] leading-snug">
+              {company.address}
+            </p>
+          ) : null}
+          {(company.phone || company.taxId) ? (
+            <p className="text-[10px] sm:text-[10.5px] leading-snug">
+              {company.phone ? (
+                <>
+                  โทร.{' '}
+                  <span className="underline decoration-black/70 underline-offset-2 px-1">
                     {company.phone.includes(',')
                       ? company.phone.split(',')[0].trim()
                       : company.phone}
-                  </>
-                ) : null}
-                {company.phone && company.email ? ' , ' : null}
-                {company.email ? `E-mail ${company.email}` : null}
-              </p>
-            ) : null}
-          </div>
-        </div>
-
-        {/* Top Right Rounded Box */}
-        <div className="border border-black rounded-xl px-4 sm:px-6 py-2 text-center shrink-0">
-          <div className="text-xs sm:text-sm font-bold tracking-wide">Quotation</div>
-          <div className="text-xs sm:text-sm font-bold">ใบเสนอราคา</div>
+                  </span>
+                </>
+              ) : null}
+              {company.phone && company.taxId ? '  |  ' : null}
+              {company.taxId ? (
+                <>
+                  เลขประจำตัวผู้เสียภาษี{' '}
+                  <span className="underline decoration-black/70 underline-offset-2 px-1 font-mono">
+                    {company.taxId}
+                  </span>
+                </>
+              ) : null}
+            </p>
+          ) : null}
+          {company.email ? (
+            <p className="text-[10px] sm:text-[10.5px] leading-snug">
+              Email : {company.email}
+            </p>
+          ) : null}
         </div>
       </div>
 
-      {/* Info Block (Customer & Document Details) */}
-      <div className="border border-black grid grid-cols-12 text-[9.5px] sm:text-[10px] mb-2">
-        {/* Left Column: Customer */}
-        <div className="col-span-7 p-1.5 space-y-0.5 border-r border-black">
-          <div className="flex">
-            <span className="font-bold w-14 sm:w-16 shrink-0">ลูกค้า :</span>
-            <span className="font-semibold text-black">
-              {document.customerName || document.customer?.name || '-'}
-            </span>
+      {/* Full-width Document Title Bar */}
+      <div className="border-y border-black py-1 text-center font-bold text-xs sm:text-sm tracking-wide text-black">
+        {displayDocTitle}
+      </div>
+
+      {/* Info Block (5-row layout matching company form) */}
+      <div className="border-b border-black py-1.5 px-1 text-[9.5px] sm:text-[10px] text-black mb-2 space-y-0.5">
+        {/* Row 1: เลขที่ & วันที่ */}
+        <div className="grid grid-cols-12 items-baseline">
+          <div className="col-span-7 flex items-baseline">
+            <span className="font-bold w-14 shrink-0">เลขที่</span>
+            <span className="font-bold font-mono">{displayDocNo}</span>
           </div>
-          <div className="flex items-start">
-            <span className="font-bold w-14 sm:w-16 shrink-0">ที่อยู่ :</span>
-            <span className="text-black">
-              {document.customerAddress || document.customer?.address || '-'}
-            </span>
-          </div>
-          <div className="flex items-start">
-            <span className="font-bold w-14 sm:w-16 shrink-0">ชื่องาน</span>
-            <span className="font-semibold text-black">{document.title}</span>
-          </div>
-          <div className="flex items-start">
-            <span className="font-bold w-14 sm:w-16 shrink-0">สถานที่</span>
-            <span className="text-black">
-              {document.workingLocation || document.location?.name || '-'}
-            </span>
-          </div>
-          <div className="flex">
-            <span className="font-bold w-14 sm:w-16 shrink-0">เรียน</span>
-            <span className="font-semibold text-black">
-              {activeRev?.attnName || document.attnName || 'ผู้จัดการฝ่ายวิศวกรรม'}
+          <div className="col-span-5 flex items-baseline justify-end gap-2">
+            <span className="font-bold shrink-0">วันที่</span>
+            <span className="border-b border-black/60 px-3 font-mono text-center min-w-[110px]">
+              {formattedSlashDate}
             </span>
           </div>
         </div>
 
-        {/* Right Column: Meta */}
-        <div className="col-span-5 p-1.5 sm:p-2 space-y-0.5">
-          <div className="flex justify-between">
-            <span className="font-bold">QUOTATION NO :</span>
-            <span className="font-bold font-mono text-black">{document.documentNumber}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="font-bold">วันที่ / DATE :</span>
-            <span className="text-black">{formattedDocDate}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="font-bold">CONTACT :</span>
-            <span className="text-black truncate">
-              {activeRev?.contactPerson || document.contactPerson || '-'}
+        {/* Row 2: เรียน */}
+        <div className="grid grid-cols-12 items-baseline">
+          <div className="col-span-7 flex items-baseline">
+            <span className="font-bold w-14 shrink-0">เรียน</span>
+            <span className="font-semibold">
+              {activeRev?.attnName || document.attnName || 'ผู้จัดการฝ่ายวิศวกรรม'}
             </span>
           </div>
-          <div className="flex justify-between">
-            <span className="font-bold">โทรศัพท์ :</span>
-            <span className="text-black font-mono">
-              {activeRev?.contactPhone || document.contactPhone || company.phone || '-'}
+          <div className="col-span-5 flex items-baseline justify-end gap-2 text-[9px] text-slate-600">
+            {totalPages > 1 ? <span>หน้า {pageNumber} / {totalPages}</span> : null}
+          </div>
+        </div>
+
+        {/* Row 3: ลูกค้า & ผู้เสนอราคา */}
+        <div className="grid grid-cols-12 items-baseline">
+          <div className="col-span-7 flex items-baseline">
+            <span className="font-bold w-14 shrink-0">ลูกค้า</span>
+            <span className="font-semibold">
+              {document.customerName || document.customer?.name || '-'}
             </span>
           </div>
-          <div className="flex justify-between">
-            <span className="font-bold">หน้า :</span>
-            <span className="text-black">
-              {totalPages > 1 ? `${pageNumber} / ${totalPages}` : '1'}
+          <div className="col-span-5 flex items-baseline justify-end gap-2">
+            <span className="font-bold shrink-0">ผู้เสนอราคา</span>
+            <span className="border-b border-black/60 px-3 text-center min-w-[110px] truncate">
+              {activeRev?.preparedBy || '-'}
             </span>
+          </div>
+        </div>
+
+        {/* Row 4: ที่อยู่ */}
+        <div className="flex items-start">
+          <span className="font-bold w-14 shrink-0">ที่อยู่</span>
+          <span>{document.customerAddress || document.customer?.address || '-'}</span>
+        </div>
+
+        {/* Row 5: ชื่องาน & สถานที่ */}
+        <div className="grid grid-cols-12 items-baseline">
+          <div className="col-span-7 flex items-baseline pr-2">
+            <span className="font-bold w-14 shrink-0">ชื่องาน</span>
+            <span className="font-semibold">{document.title}</span>
+          </div>
+          <div className="col-span-5 flex items-baseline gap-2">
+            <span className="font-bold shrink-0">สถานที่</span>
+            <span className="font-semibold">{document.workingLocation || document.location?.name || '-'}</span>
           </div>
         </div>
       </div>
