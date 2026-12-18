@@ -162,7 +162,7 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
       const formattedDesc =
         subCode || isSubSum
           ? stripSubItemDash(sub.description) || sub.description.trim()
-          : sub.description.trim();
+          : formatSubItemWithDash(sub.description) || sub.description.trim();
       items.push(buildBoqItem(items.length + 1, formattedDesc, sub, 0, subCode));
     });
 
@@ -258,7 +258,7 @@ export function categoriesToExcelRows(
           description:
             subCode || isSubtotalDescription(fullDesc)
               ? stripSubItemDash(fullDesc) || fullDesc
-              : fullDesc,
+              : formatSubItemWithDash(fullDesc),
           unit: it.unit || '',
           quantity: it.quantity ? String(it.quantity) : '',
           materialPrice: it.materialPrice ? String(it.materialPrice) : '',

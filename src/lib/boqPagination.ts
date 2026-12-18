@@ -249,7 +249,9 @@ export function flattenBoqCategories(categories: any[]): {
         ? rawDesc
         : subItemCode
           ? cleanedDesc || rawDesc
-          : rawDesc;
+          : cleanedDesc
+            ? `- ${cleanedDesc}`
+            : '';
       const spec = (it.specification || '').trim();
 
       rows.push({

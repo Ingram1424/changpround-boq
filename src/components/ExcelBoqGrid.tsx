@@ -589,7 +589,13 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
         if (colKey === 'items') {
           rowObj.itemCode = val;
         } else if (colKey === 'description') {
-          rowObj.description = val;
+          const hasSubCode = rowObj.rowType === 'item' && Boolean((rowObj.itemCode || '').trim());
+          if (rowObj.rowType === 'item' && !hasSubCode && val && !isSubtotalDesc(val)) {
+            const cleaned = val.replace(/^[\s\-•]+/, '').trim();
+            rowObj.description = cleaned ? `- ${cleaned}` : '';
+          } else {
+            rowObj.description = val;
+          }
         } else if (colKey === 'unit') {
           rowObj.unit = val;
         } else if (colKey === 'quantity') {
@@ -1128,6 +1134,20 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       rows={Math.max(1, (row.description || '').split('\n').length)}
                       value={row.description}
                       onFocus={() => handleCellFocus(rIdx, 1)}
+                      onBlur={() => {
+                        if (row.rowType !== 'item') return;
+                        if (comp.itemNo.trim()) return;
+                        const trimmed = (row.description || '').trim();
+                        if (!trimmed || trimmed === '-') {
+                          if (row.description !== '') updateRowField(rIdx, 'description', '');
+                        } else if (!isSubtotalDesc(trimmed)) {
+                          const cleaned = trimmed.replace(/^[\s\-•]+/, '').trim();
+                          if (cleaned) {
+                            const normalized = `- ${cleaned}`;
+                            if (row.description !== normalized) updateRowField(rIdx, 'description', normalized);
+                          }
+                        }
+                      }}
                       onChange={(e) => updateRowField(rIdx, 'description', e.target.value)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 1)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 1)}
