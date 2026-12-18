@@ -193,9 +193,7 @@ export function flattenBoqCategories(categories: any[]): {
         !subItemCode &&
         (rawDesc === (cat.name || '').trim() ||
           formatDescriptionTitle(rawDesc) === formatDescriptionTitle(cat.name || ''));
-      const isSubSum =
-        isSubtotalDesc(rawDesc) ||
-        (!subItemCode && !isSelfSub && rawDesc !== '' && !/^\s*[-•]/.test(rawDesc));
+      const isSubSum = isSubtotalDesc(rawDesc);
 
       if (isSubSum) {
         const displayDesc = rawDesc.replace(/^[\s\-•]+/, '').trim();

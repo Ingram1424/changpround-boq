@@ -291,7 +291,7 @@ export default function QuotationPaper({
       row.laborAmount > 0 ||
       row.rowTotal > 0;
     const rowStyle = isYellow ? YELLOW_SUBTOTAL_STYLE : undefined;
-    const rowBgClass = isYellow ? 'bg-[#ffe599] font-bold border-y border-black' : '';
+    const rowBgClass = isYellow ? 'bg-[#ffe599] font-bold border-b border-black' : 'border-b border-black';
 
     if (row.type === 'single') {
       return (

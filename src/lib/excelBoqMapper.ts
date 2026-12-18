@@ -44,13 +44,11 @@ export function stripSubItemDash(text: string): string {
   return (text || '').replace(/^[\s\-•]+/, '').trim();
 }
 
-export function isSubtotalDescription(text: string, itemCode?: string | null): boolean {
+export function isSubtotalDescription(text: string, _itemCode?: string | null): boolean {
   const trimmed = (text || '').trim();
   if (!trimmed) return false;
   const cleaned = trimmed.replace(/^[\s\-•]+/, '').trim();
-  if (cleaned.startsWith('รวม')) return true;
-  if (!(itemCode || '').trim() && !/^\s*[-•]/.test(trimmed)) return true;
-  return false;
+  return cleaned.startsWith('รวม');
 }
 
 function buildBoqItem(

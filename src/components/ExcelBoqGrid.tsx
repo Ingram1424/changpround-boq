@@ -74,18 +74,13 @@ function isSubtotalDesc(text: string): boolean {
 }
 
 function isYellowSummaryRow(
-  rowType: 'category' | 'item',
-  itemCode: string | undefined,
+  _rowType: 'category' | 'item',
+  _itemCode: string | undefined,
   description: string
 ): boolean {
   const trimmed = (description || '').trim();
   if (!trimmed) return false;
-  if (isSubtotalDesc(trimmed)) return true;
-  // Item row with no itemCode where the user removed the leading "-"
-  if (rowType === 'item' && !(itemCode || '').trim() && !/^\s*[-•]/.test(trimmed)) {
-    return true;
-  }
-  return false;
+  return isSubtotalDesc(trimmed);
 }
 
 export function createEmptyExcelRow(
