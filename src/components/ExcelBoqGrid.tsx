@@ -122,20 +122,42 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
   const [isDragging, setIsDragging] = useState(false);
   const [copiedSum, setCopiedSum] = useState(false);
   const [focusedNumericCell, setFocusedNumericCell] = useState<string | null>(null);
-  const [showFloatingBar, setShowFloatingBar] = useState(false);
+  const [isTopToolbarHidden, setIsTopToolbarHidden] = useState(false);
+  const [isTableInView, setIsTableInView] = useState(true);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const tableContainerRef = useRef<HTMLDivElement | null>(null);
+  const showFloatingBar = isTopToolbarHidden && isTableInView;
 
   useEffect(() => {
-    const el = toolbarRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setShowFloatingBar(!entry.isIntersecting);
-      },
-      { threshold: 0.1, rootMargin: '-75px 0px 0px 0px' }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
+    if (typeof IntersectionObserver === 'undefined') return;
+    const toolbarEl = toolbarRef.current;
+    const tableEl = tableContainerRef.current;
+
+    const toolbarObserver = toolbarEl
+      ? new IntersectionObserver(
+          ([entry]) => {
+            setIsTopToolbarHidden(!entry.isIntersecting);
+          },
+          { threshold: 0.1, rootMargin: '-75px 0px 0px 0px' }
+        )
+      : null;
+
+    const tableObserver = tableEl
+      ? new IntersectionObserver(
+          ([entry]) => {
+            setIsTableInView(entry.isIntersecting);
+          },
+          { threshold: 0, rootMargin: '-80px 0px -80px 0px' }
+        )
+      : null;
+
+    if (toolbarEl && toolbarObserver) toolbarObserver.observe(toolbarEl);
+    if (tableEl && tableObserver) tableObserver.observe(tableEl);
+
+    return () => {
+      toolbarObserver?.disconnect();
+      tableObserver?.disconnect();
+    };
   }, []);
   const [contextMenu, setContextMenu] = useState<{
     x: number;
@@ -951,7 +973,10 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
       </div>
 
       {/* Spreadsheet Grid */}
-      <div className={`overflow-x-auto always-scrollbar ${isDragging ? 'select-none' : ''}`}>
+      <div
+        ref={tableContainerRef}
+        className={`overflow-x-auto always-scrollbar ${isDragging ? 'select-none' : ''}`}
+      >
         <table className="w-full border-collapse text-xs table-fixed min-w-[960px]">
           <colgroup>
             <col className="w-8" />
