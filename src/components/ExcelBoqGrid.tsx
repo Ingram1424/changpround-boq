@@ -127,6 +127,21 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
   const [isDragging, setIsDragging] = useState(false);
   const [copiedSum, setCopiedSum] = useState(false);
   const [focusedNumericCell, setFocusedNumericCell] = useState<string | null>(null);
+  const [showFloatingBar, setShowFloatingBar] = useState(false);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = toolbarRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setShowFloatingBar(!entry.isIntersecting);
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
@@ -789,12 +804,15 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
 
   return (
     <div
-      className={`bg-white overflow-x-clip select-none ${
+      className={`bg-white overflow-visible select-none ${
         embedded ? 'border-t border-slate-300' : 'rounded-xl border border-slate-300 shadow-sm'
       }`}
     >
-      {/* Excel Ribbon / Quick Action Toolbar (Sticky on scroll) */}
-      <div className="sticky top-0 z-20 bg-[#f3f6f4] border-b border-slate-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+      {/* Excel Ribbon / Quick Action Toolbar */}
+      <div
+        ref={toolbarRef}
+        className="sticky top-0 z-20 bg-[#f3f6f4] border-b border-slate-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xs"
+      >
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -1438,6 +1456,56 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
           >
             {copiedSum ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             {copiedSum ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+      )}
+
+      {/* Floating Quick-Insert Bar (appears automatically when scrolled down past the top toolbar) */}
+      {showFloatingBar && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 flex flex-wrap items-center gap-1.5 bg-white/95 backdrop-blur-sm border border-slate-300 shadow-2xl rounded-xl px-2.5 py-2 text-xs max-w-[95vw]">
+          <span className="px-2 py-1 rounded bg-slate-100 text-slate-600 font-mono text-[11px] font-semibold">
+            แถว {activeCell.row + 1}
+          </span>
+          <button
+            type="button"
+            onClick={() => insertRowAt(activeCell.row + 1, 'category')}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#107c41] hover:bg-[#0c6132] text-white font-semibold shadow-2xs transition"
+          >
+            <FolderPlus className="w-3.5 h-3.5" />
+            + หัวข้อหลัก
+          </button>
+          <button
+            type="button"
+            onClick={() => insertRowAt(activeCell.row + 1, 'subitem')}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-2xs transition"
+          >
+            <ListOrdered className="w-3.5 h-3.5" />
+            + ข้อย่อย (1.1)
+          </button>
+          <button
+            type="button"
+            onClick={() => insertRowAt(activeCell.row + 1, 'item')}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 font-semibold border border-slate-300 shadow-2xs transition"
+          >
+            <Plus className="w-3.5 h-3.5 text-[#107c41]" />
+            + รายการย่อย (-)
+          </button>
+          <button
+            type="button"
+            onClick={() => toggleRowType(activeCell.row)}
+            title="สลับหัวข้อ/รายการย่อย"
+            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 font-medium border border-slate-300 transition"
+          >
+            <ListTree className="w-3.5 h-3.5 text-blue-600" />
+            <span className="hidden sm:inline">สลับหัวข้อ</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => removeRowAt(activeCell.row)}
+            title="ลบแถวที่เลือก"
+            className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
