@@ -40,8 +40,8 @@ interface ExcelBoqGridProps {
 type ColKey =
   | 'items'
   | 'description'
-  | 'unit'
   | 'quantity'
+  | 'unit'
   | 'materialPrice'
   | 'materialAmount'
   | 'laborPrice'
@@ -55,18 +55,23 @@ const COLUMNS: {
   editable: boolean;
   align: 'left' | 'center' | 'right';
 }[] = [
-  { key: 'items', letter: 'A', label: 'Items', editable: true, align: 'center' },
-  { key: 'description', letter: 'B', label: 'Description', editable: true, align: 'left' },
-  { key: 'unit', letter: 'C', label: 'Unit', editable: true, align: 'center' },
-  { key: 'quantity', letter: 'D', label: 'Quantity', editable: true, align: 'right' },
-  { key: 'materialPrice', letter: 'E', label: 'Mat. Qty/Price', editable: true, align: 'right' },
-  { key: 'materialAmount', letter: 'F', label: 'Mat. Amount', editable: false, align: 'right' },
-  { key: 'laborPrice', letter: 'G', label: 'Lab. Qty/Price', editable: true, align: 'right' },
-  { key: 'laborAmount', letter: 'H', label: 'Lab. Amount', editable: false, align: 'right' },
-  { key: 'total', letter: 'I', label: 'Total', editable: false, align: 'right' },
+  { key: 'items', letter: 'A', label: 'ลำดับ', editable: true, align: 'center' },
+  { key: 'description', letter: 'B', label: 'รายการ / รายละเอียด', editable: true, align: 'left' },
+  { key: 'quantity', letter: 'C', label: 'จำนวน', editable: true, align: 'center' },
+  { key: 'unit', letter: 'D', label: 'หน่วย', editable: true, align: 'center' },
+  { key: 'materialPrice', letter: 'E', label: 'ค่าวัสดุ (ราคา/หน่วย)', editable: true, align: 'right' },
+  { key: 'materialAmount', letter: 'F', label: 'รวมค่าวัสดุ', editable: false, align: 'right' },
+  { key: 'laborPrice', letter: 'G', label: 'ค่าแรง (ราคา/หน่วย)', editable: true, align: 'right' },
+  { key: 'laborAmount', letter: 'H', label: 'รวมค่าแรง', editable: false, align: 'right' },
+  { key: 'total', letter: 'I', label: 'ราคารวม', editable: false, align: 'right' },
 ];
 
 const EDITABLE_COL_INDICES = COLUMNS.map((c, idx) => (c.editable ? idx : -1)).filter((i) => i !== -1);
+
+function isSubtotalDesc(text: string): boolean {
+  const cleaned = (text || '').replace(/^[\s\-•]+/, '').trim();
+  return cleaned.startsWith('รวม');
+}
 
 export function createEmptyExcelRow(
   rowType: 'category' | 'item' = 'item',
@@ -77,9 +82,9 @@ export function createEmptyExcelRow(
     id: `row_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     rowType,
     itemCode: resolvedCode,
-    description: rowType === 'item' && !resolvedCode ? '- ' : '',
-    unit: rowType === 'category' ? '' : 'JOB',
-    quantity: rowType === 'category' ? '' : '1',
+    description: '',
+    unit: '',
+    quantity: '',
     materialPrice: '',
     laborPrice: '',
   };
@@ -121,6 +126,10 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
   // Compute display item numbers (respecting user edits/deletions) and calculated amounts per row
   const computedRows = useMemo(() => {
     let fallbackCatCounter = 0;
+    let secMat = 0;
+    let secLab = 0;
+    let secTotal = 0;
+
     return rows.map((r) => {
       const itemNo =
         r.itemCode !== undefined
@@ -128,13 +137,35 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
           : r.rowType === 'category'
             ? String(++fallbackCatCounter)
             : '';
+      const isSubtotal = isSubtotalDesc(r.description);
+
+      if (isSubtotal) {
+        const res = {
+          itemNo,
+          q: 0,
+          mp: 0,
+          lp: 0,
+          mAmt: Math.round(secMat * 100) / 100,
+          lAmt: Math.round(secLab * 100) / 100,
+          total: Math.round(secTotal * 100) / 100,
+          isSubtotal: true,
+        };
+        secMat = 0;
+        secLab = 0;
+        secTotal = 0;
+        return res;
+      }
+
       const q = parseNum(r.quantity);
       const mp = parseNum(r.materialPrice);
       const lp = parseNum(r.laborPrice);
       const mAmt = Math.round(q * mp * 100) / 100;
       const lAmt = Math.round(q * lp * 100) / 100;
       const total = Math.round((mAmt + lAmt) * 100) / 100;
-      return { itemNo, q, mp, lp, mAmt, lAmt, total };
+      secMat += mAmt;
+      secLab += lAmt;
+      secTotal += total;
+      return { itemNo, q, mp, lp, mAmt, lAmt, total, isSubtotal: false };
     });
   }, [rows]);
 
@@ -480,11 +511,6 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
     let nextCode = cur.itemCode ?? '';
     if (nextType === 'item') {
       nextCode = '';
-      if (!trimmed || trimmed === '-') {
-        nextDesc = '- ';
-      } else if (!trimmed.startsWith('-') && !trimmed.startsWith('•')) {
-        nextDesc = `- ${trimmed}`;
-      }
     } else {
       nextDesc = cur.description.replace(/^\s*[-•]\s*/, '').trim();
       if (!nextCode.trim() || nextCode.includes('.')) {
@@ -497,8 +523,6 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
       rowType: nextType,
       itemCode: nextCode,
       description: nextDesc,
-      unit: nextType === 'item' && !cur.unit ? 'JOB' : cur.unit,
-      quantity: nextType === 'item' && !cur.quantity ? '1' : cur.quantity,
     };
     onChange(next);
   };
@@ -565,16 +589,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
         if (colKey === 'items') {
           rowObj.itemCode = val;
         } else if (colKey === 'description') {
-          // Auto-detect category vs sub-item when pasting into Description
-          const hasSubCode = rowObj.rowType === 'item' && Boolean((rowObj.itemCode || '').trim());
-          if (val.startsWith('-') && !hasSubCode) {
-            rowObj.rowType = 'item';
-            rowObj.description = val.startsWith('- ') ? val : `- ${val.slice(1).trim()}`;
-          } else if (rowObj.rowType === 'item' && !hasSubCode && val) {
-            rowObj.description = `- ${val}`;
-          } else {
-            rowObj.description = val;
-          }
+          rowObj.description = val;
         } else if (colKey === 'unit') {
           rowObj.unit = val;
         } else if (colKey === 'quantity') {
@@ -696,8 +711,8 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
         return [
           comp.itemNo,
           r.description.replace(/\n/g, ' '),
-          r.unit,
           r.quantity,
+          r.unit,
           r.materialPrice,
           comp.mAmt || '',
           r.laborPrice,
@@ -748,11 +763,11 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
       case 'materialPrice':
         return activeRowObj.materialPrice;
       case 'materialAmount':
-        return `=D${activeCell.row + 1}*E${activeCell.row + 1}  (${formatMoney(activeComp.mAmt)})`;
+        return `=C${activeCell.row + 1}*E${activeCell.row + 1}  (${formatMoney(activeComp.mAmt)})`;
       case 'laborPrice':
         return activeRowObj.laborPrice;
       case 'laborAmount':
-        return `=D${activeCell.row + 1}*G${activeCell.row + 1}  (${formatMoney(activeComp.lAmt)})`;
+        return `=C${activeCell.row + 1}*G${activeCell.row + 1}  (${formatMoney(activeComp.lAmt)})`;
       case 'total':
         return `=F${activeCell.row + 1}+H${activeCell.row + 1}  (${formatMoney(activeComp.total)})`;
     }
@@ -955,28 +970,30 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
               })}
             </tr>
 
-            {/* Company Green Quotation Table Header */}
-            <tr className="bg-[#a9d08e] text-black font-bold border-b border-slate-700 text-[11.5px]">
+            {/* Thai Quotation Table Header matching Chang Pround template */}
+            <tr className="bg-white text-black font-bold border-b border-slate-700 text-[11.5px]">
               <th className="border-r border-slate-300 bg-[#e9ecef] text-slate-500 font-mono text-[10px]">
                 #
               </th>
-              <th className="border-r border-slate-700 p-1.5 text-center" rowSpan={2}>
-                Items
+              <th className="border-r border-slate-700 p-1.5 text-center">ลำดับ</th>
+              <th className="border-r border-slate-700 p-1.5 text-center">รายการ / รายละเอียด</th>
+              <th className="border-r border-slate-700 p-1.5 text-center">จำนวน</th>
+              <th className="border-r border-slate-700 p-1.5 text-center">หน่วย</th>
+              <th className="border-r border-slate-700 p-1 text-center leading-tight">
+                <div>ค่าวัสดุ</div>
+                <div className="text-[10px] font-semibold">ราคา/หน่วย</div>
               </th>
-              <th className="border-r border-slate-700 p-1.5 text-center" rowSpan={2}>
-                Description
+              <th className="border-r border-slate-700 p-1 text-center leading-tight">
+                <div>รวมค่าวัสดุ</div>
+                <div className="text-[10px] font-semibold">จำนวนเงิน</div>
               </th>
-              <th className="border-r border-slate-700 p-1.5 text-center" rowSpan={2}>
-                Unit
+              <th className="border-r border-slate-700 p-1 text-center leading-tight">
+                <div>ค่าแรง</div>
+                <div className="text-[10px] font-semibold">ราคา/หน่วย</div>
               </th>
-              <th className="border-r border-slate-700 p-1.5 text-center" rowSpan={2}>
-                Quantity
-              </th>
-              <th className="border-r border-b border-slate-700 p-1 text-center" colSpan={2}>
-                Material Charge
-              </th>
-              <th className="border-r border-b border-slate-700 p-1 text-center" colSpan={2}>
-                Labour Charge
+              <th className="border-r border-slate-700 p-1 text-center leading-tight">
+                <div>รวมค่าแรง</div>
+                <div className="text-[10px] font-semibold">จำนวนเงิน</div>
               </th>
               <th
                 onClick={() => {
@@ -989,19 +1006,11 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                     endCol: 8,
                   });
                 }}
-                title="คลิกเพื่อเลือก Total ทั้งคอลัมน์"
-                className="p-1.5 text-center cursor-pointer hover:bg-[#99c47c] transition-colors"
-                rowSpan={2}
+                title="คลิกเพื่อเลือก ราคารวม ทั้งคอลัมน์"
+                className="p-1.5 text-center cursor-pointer hover:bg-slate-100 transition-colors"
               >
-                Total
+                ราคารวม
               </th>
-            </tr>
-            <tr className="bg-[#a9d08e] text-black font-bold border-b border-slate-700 text-[11px]">
-              <th className="border-r border-slate-300 bg-[#e9ecef]"></th>
-              <th className="border-r border-slate-700 p-1 text-center">Qty / Price</th>
-              <th className="border-r border-slate-700 p-1 text-center">Amount</th>
-              <th className="border-r border-slate-700 p-1 text-center">Qty / Price</th>
-              <th className="border-r border-slate-700 p-1 text-center">Amount</th>
             </tr>
           </thead>
 
@@ -1041,6 +1050,11 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                 return shadows.length > 0 ? { boxShadow: shadows.join(', ') } : undefined;
               };
 
+              const isYellow = comp.isSubtotal;
+              const isBoldRow = isCat || Boolean(comp.itemNo.trim()) || isYellow;
+              const hasAnyRowValue =
+                comp.q > 0 || comp.mp > 0 || comp.lp > 0 || comp.mAmt > 0 || comp.lAmt > 0 || comp.total > 0;
+
               return (
                 <tr
                   key={row.id}
@@ -1050,7 +1064,11 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                     setContextMenu({ x: e.clientX, y: e.clientY, rowIndex: rIdx });
                   }}
                   className={`border-b border-slate-200 ${
-                    isCat ? 'bg-slate-50/70' : 'bg-white'
+                    isYellow
+                      ? 'bg-[#fff2cc] font-bold'
+                      : isCat
+                        ? 'bg-slate-50/70'
+                        : 'bg-white'
                   } hover:bg-blue-50/20`}
                 >
                   {/* Excel Row Number Header */}
@@ -1110,20 +1128,6 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       rows={Math.max(1, (row.description || '').split('\n').length)}
                       value={row.description}
                       onFocus={() => handleCellFocus(rIdx, 1)}
-                      onBlur={() => {
-                        if (row.rowType !== 'item') return;
-                        if (comp.itemNo.trim()) return;
-                        const trimmed = (row.description || '').trim();
-                        if (!trimmed || trimmed === '-') {
-                          if (row.description !== '- ') updateRowField(rIdx, 'description', '- ');
-                        } else {
-                          const cleaned = trimmed.replace(/^[\s\-•]+/, '').trim();
-                          if (cleaned) {
-                            const normalized = `- ${cleaned}`;
-                            if (row.description !== normalized) updateRowField(rIdx, 'description', normalized);
-                          }
-                        }
-                      }}
                       onChange={(e) => updateRowField(rIdx, 'description', e.target.value)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 1)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 1)}
@@ -1132,19 +1136,19 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                           ? 'พิมพ์ชื่อหัวข้อหลัก...'
                           : comp.itemNo.trim()
                             ? 'พิมพ์รายละเอียดข้อย่อย (Shift+Enter ขึ้นบรรทัดใหม่)'
-                            : '- พิมพ์รายการย่อย (Shift+Enter ขึ้นบรรทัดใหม่)'
+                            : 'พิมพ์รายการ (ขึ้นต้นด้วย "รวม..." เพื่อทำแถบสีเหลือง)'
                       }
                       className={`w-full px-2 py-1.5 bg-transparent outline-none resize-none leading-snug text-xs ${
-                        isCat
-                          ? 'font-bold text-slate-950'
-                          : comp.itemNo.trim()
-                            ? 'font-normal text-slate-800 pl-2'
-                            : 'font-normal text-slate-800 pl-4'
+                        isYellow
+                          ? 'font-bold text-slate-950 text-center'
+                          : isBoldRow
+                            ? 'font-bold text-slate-950'
+                            : 'font-normal text-slate-800 pl-3'
                       }`}
                     />
                   </td>
 
-                  {/* Col C: Unit */}
+                  {/* Col C: Quantity (index 2) */}
                   <td
                     onMouseDown={(e) => handleCellMouseDown(e, rIdx, 2, false)}
                     onMouseEnter={() => handleCellMouseEnter(rIdx, 2)}
@@ -1156,17 +1160,17 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                         cellRefs.current[`${rIdx}-2`] = el;
                       }}
                       type="text"
-                      value={row.unit}
+                      inputMode="decimal"
+                      value={row.quantity}
                       onFocus={() => handleCellFocus(rIdx, 2)}
-                      onChange={(e) => updateRowField(rIdx, 'unit', e.target.value)}
+                      onChange={(e) => updateRowField(rIdx, 'quantity', e.target.value)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 2)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 2)}
-                      placeholder={isCat ? '' : 'JOB'}
-                      className="w-full h-full px-1.5 py-1.5 text-center bg-transparent outline-none text-xs"
+                      className="w-full h-full px-1.5 py-1.5 text-center font-mono bg-transparent outline-none text-xs"
                     />
                   </td>
 
-                  {/* Col D: Quantity */}
+                  {/* Col D: Unit (index 3) */}
                   <td
                     onMouseDown={(e) => handleCellMouseDown(e, rIdx, 3, false)}
                     onMouseEnter={() => handleCellMouseEnter(rIdx, 3)}
@@ -1178,13 +1182,13 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                         cellRefs.current[`${rIdx}-3`] = el;
                       }}
                       type="text"
-                      inputMode="decimal"
-                      value={row.quantity}
+                      value={row.unit}
                       onFocus={() => handleCellFocus(rIdx, 3)}
-                      onChange={(e) => updateRowField(rIdx, 'quantity', e.target.value)}
+                      onChange={(e) => updateRowField(rIdx, 'unit', e.target.value)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 3)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 3)}
-                      className="w-full h-full px-1.5 py-1.5 text-right font-mono bg-transparent outline-none text-xs"
+                      placeholder=""
+                      className="w-full h-full px-1.5 py-1.5 text-center bg-transparent outline-none text-xs"
                     />
                   </td>
 
@@ -1218,7 +1222,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       }
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 4)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 4)}
-                      placeholder={isCat ? '' : '-'}
+                      placeholder=""
                       className="w-full h-full px-1.5 py-1.5 text-right font-mono bg-transparent outline-none text-xs"
                     />
                   </td>
@@ -1228,7 +1232,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                     onMouseDown={(e) => handleCellMouseDown(e, rIdx, 5, true)}
                     onMouseEnter={() => handleCellMouseEnter(rIdx, 5)}
                     style={cellSelectionStyle(5)}
-                    className={`border-r border-slate-200 p-0 bg-emerald-50/25 cursor-cell ${cellRing(
+                    className={`border-r border-slate-200 p-0 ${isYellow ? 'bg-[#fff2cc]' : 'bg-emerald-50/25'} cursor-cell ${cellRing(
                       5
                     )}`}
                   >
@@ -1238,10 +1242,10 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       }}
                       type="text"
                       readOnly
-                      value={comp.mAmt > 0 ? formatMoney(comp.mAmt) : isCat && !row.quantity ? '' : '-'}
+                      value={comp.mAmt > 0 ? formatMoney(comp.mAmt) : hasAnyRowValue || isYellow ? '-' : ''}
                       onFocus={() => handleCellFocus(rIdx, 5)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 5)}
-                      className="w-full h-full px-1.5 py-1.5 text-right font-mono text-slate-700 bg-transparent outline-none cursor-cell text-xs select-none"
+                      className={`w-full h-full px-1.5 py-1.5 text-right font-mono text-slate-700 bg-transparent outline-none cursor-cell text-xs select-none ${isYellow ? 'font-bold text-slate-950' : ''}`}
                     />
                   </td>
 
@@ -1275,7 +1279,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       }
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 6)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 6)}
-                      placeholder={isCat ? '' : '-'}
+                      placeholder=""
                       className="w-full h-full px-1.5 py-1.5 text-right font-mono bg-transparent outline-none text-xs"
                     />
                   </td>
@@ -1285,7 +1289,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                     onMouseDown={(e) => handleCellMouseDown(e, rIdx, 7, true)}
                     onMouseEnter={() => handleCellMouseEnter(rIdx, 7)}
                     style={cellSelectionStyle(7)}
-                    className={`border-r border-slate-200 p-0 bg-emerald-50/25 cursor-cell ${cellRing(
+                    className={`border-r border-slate-200 p-0 ${isYellow ? 'bg-[#fff2cc]' : 'bg-emerald-50/25'} cursor-cell ${cellRing(
                       7
                     )}`}
                   >
@@ -1295,10 +1299,10 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       }}
                       type="text"
                       readOnly
-                      value={comp.lAmt > 0 ? formatMoney(comp.lAmt) : isCat && !row.quantity ? '' : '-'}
+                      value={comp.lAmt > 0 ? formatMoney(comp.lAmt) : hasAnyRowValue || isYellow ? '-' : ''}
                       onFocus={() => handleCellFocus(rIdx, 7)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 7)}
-                      className="w-full h-full px-1.5 py-1.5 text-right font-mono text-slate-700 bg-transparent outline-none cursor-cell text-xs select-none"
+                      className={`w-full h-full px-1.5 py-1.5 text-right font-mono text-slate-700 bg-transparent outline-none cursor-cell text-xs select-none ${isYellow ? 'font-bold text-slate-950' : ''}`}
                     />
                   </td>
 
@@ -1307,7 +1311,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                     onMouseDown={(e) => handleCellMouseDown(e, rIdx, 8, true)}
                     onMouseEnter={() => handleCellMouseEnter(rIdx, 8)}
                     style={cellSelectionStyle(8)}
-                    className={`p-0 bg-slate-50/60 cursor-cell ${cellRing(8)}`}
+                    className={`p-0 ${isYellow ? 'bg-[#fff2cc]' : 'bg-slate-50/60'} cursor-cell ${cellRing(8)}`}
                   >
                     <input
                       ref={(el) => {
@@ -1315,7 +1319,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       }}
                       type="text"
                       readOnly
-                      value={comp.total > 0 ? formatMoney(comp.total) : isCat && !row.quantity ? '' : '-'}
+                      value={comp.total > 0 ? formatMoney(comp.total) : hasAnyRowValue || isYellow ? '-' : ''}
                       onFocus={() => handleCellFocus(rIdx, 8)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 8)}
                       className="w-full h-full px-2 py-1.5 text-right font-mono font-bold text-slate-900 bg-transparent outline-none cursor-cell text-xs select-none"

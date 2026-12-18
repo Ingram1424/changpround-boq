@@ -1317,7 +1317,7 @@ export default function EditDocumentPage() {
               customers={customers}
               selectedCustomerId={selectedCustomerId}
               onPickCustomer={handleCustomerChange}
-              documentNumberPlaceholder="เช่น CP-69-001"
+              documentNumberPlaceholder="เช่น CPE-69001"
             />
 
             {creationMode === 'table' && (

@@ -1104,7 +1104,7 @@ function NewDocumentForm() {
               customers={customers}
               selectedCustomerId={selectedCustomerId}
               onPickCustomer={handleCustomerChange}
-              documentNumberPlaceholder="เช่น CP-69-001 (เว้นว่าง = ระบบออกเลขให้)"
+              documentNumberPlaceholder="เช่น CPE-69001 (เว้นว่าง = ระบบออกเลขให้)"
             />
 
             {creationMode === 'table' && (

@@ -7,6 +7,8 @@ export interface PrintableBoqRow {
   isLongTitle: boolean;
   isSelfSub: boolean;
   hasSubCode: boolean;
+  isBold?: boolean;
+  isSubtotal?: boolean;
   unit: string;
   quantity: number;
   materialPrice: number;
@@ -47,6 +49,11 @@ function estimateRowHeightMm(
   return Math.round((2.0 + (descLines + specLines) * 4.0) * 10) / 10;
 }
 
+function isSubtotalDesc(text: string): boolean {
+  const cleaned = (text || '').replace(/^[\s\-•]+/, '').trim();
+  return cleaned.startsWith('รวม');
+}
+
 export function flattenBoqCategories(categories: any[]): {
   rows: PrintableBoqRow[];
   totalMaterial: number;
@@ -57,6 +64,9 @@ export function flattenBoqCategories(categories: any[]): {
   let totalMaterial = 0;
   let totalLabour = 0;
   let itemsSubtotal = 0;
+  let secMat = 0;
+  let secLab = 0;
+  let secTotal = 0;
 
   (categories || []).forEach((cat: any, cIdx: number) => {
     const items = cat.items || [];
@@ -92,12 +102,43 @@ export function flattenBoqCategories(categories: any[]): {
           : q * lPrice;
       const rowTotal = mAmt + lAmt > 0 ? mAmt + lAmt : Number(it.amount) || 0;
 
+      const displayDesc = formatDescriptionTitle(cat.name || it.description);
+      const spec = (it.specification || '').trim();
+      const isSubSum = isSubtotalDesc(displayDesc);
+
+      if (isSubSum) {
+        rows.push({
+          key: `single-${cat.id || cIdx}`,
+          type: 'single',
+          itemCode: catItemCode,
+          description: displayDesc,
+          specification: spec,
+          isLongTitle: false,
+          isSelfSub: false,
+          hasSubCode: false,
+          isBold: true,
+          isSubtotal: true,
+          unit: '',
+          quantity: 0,
+          materialPrice: 0,
+          materialAmount: secMat,
+          laborPrice: 0,
+          laborAmount: secLab,
+          rowTotal: secTotal,
+          heightMm: estimateRowHeightMm(displayDesc, spec, false),
+        });
+        secMat = 0;
+        secLab = 0;
+        secTotal = 0;
+        return;
+      }
+
       totalMaterial += mAmt;
       totalLabour += lAmt;
       itemsSubtotal += rowTotal;
-
-      const displayDesc = formatDescriptionTitle(cat.name || it.description);
-      const spec = (it.specification || '').trim();
+      secMat += mAmt;
+      secLab += lAmt;
+      secTotal += rowTotal;
 
       rows.push({
         key: `single-${cat.id || cIdx}`,
@@ -108,8 +149,10 @@ export function flattenBoqCategories(categories: any[]): {
         isLongTitle: false,
         isSelfSub: false,
         hasSubCode: false,
-        unit: it.unit || 'JOB',
-        quantity: q || 1,
+        isBold: true,
+        isSubtotal: false,
+        unit: it.unit || '',
+        quantity: q,
         materialPrice: mPrice,
         materialAmount: mAmt,
         laborPrice: lPrice,
@@ -144,6 +187,39 @@ export function flattenBoqCategories(categories: any[]): {
 
     // Sub-item rows
     items.forEach((it: any, iIdx: number) => {
+      const subItemCode = (it.itemCode || '').trim();
+      const rawDesc = (it.description || '').trim();
+      const isSubSum = isSubtotalDesc(rawDesc);
+
+      if (isSubSum) {
+        const displayDesc = rawDesc.replace(/^[\s\-•]+/, '').trim();
+        const spec = (it.specification || '').trim();
+        rows.push({
+          key: `item-${it.id || `${cIdx}-${iIdx}`}`,
+          type: 'item',
+          itemCode: subItemCode,
+          description: displayDesc,
+          specification: spec,
+          isLongTitle: false,
+          isSelfSub: false,
+          hasSubCode: Boolean(subItemCode),
+          isBold: true,
+          isSubtotal: true,
+          unit: '',
+          quantity: 0,
+          materialPrice: 0,
+          materialAmount: secMat,
+          laborPrice: 0,
+          laborAmount: secLab,
+          rowTotal: secTotal,
+          heightMm: estimateRowHeightMm(displayDesc, spec, false),
+        });
+        secMat = 0;
+        secLab = 0;
+        secTotal = 0;
+        return;
+      }
+
       const q = Number(it.quantity) || 0;
       const mPrice = Number(it.materialPrice) || 0;
       const lPrice = Number(it.laborPrice) || 0;
@@ -160,9 +236,10 @@ export function flattenBoqCategories(categories: any[]): {
       totalMaterial += mAmt;
       totalLabour += lAmt;
       itemsSubtotal += rowTotal;
+      secMat += mAmt;
+      secLab += lAmt;
+      secTotal += rowTotal;
 
-      const subItemCode = (it.itemCode || '').trim();
-      const rawDesc = (it.description || '').trim();
       const isSelfSub =
         !subItemCode &&
         (rawDesc === (cat.name || '').trim() ||
@@ -172,9 +249,7 @@ export function flattenBoqCategories(categories: any[]): {
         ? rawDesc
         : subItemCode
           ? cleanedDesc || rawDesc
-          : cleanedDesc
-            ? `- ${cleanedDesc}`
-            : '';
+          : rawDesc;
       const spec = (it.specification || '').trim();
 
       rows.push({
@@ -186,8 +261,10 @@ export function flattenBoqCategories(categories: any[]): {
         isLongTitle: false,
         isSelfSub,
         hasSubCode: Boolean(subItemCode),
-        unit: it.unit || 'JOB',
-        quantity: q || 1,
+        isBold: isSelfSub || Boolean(subItemCode),
+        isSubtotal: false,
+        unit: it.unit || '',
+        quantity: q,
         materialPrice: mPrice,
         materialAmount: mAmt,
         laborPrice: lPrice,

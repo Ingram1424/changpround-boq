@@ -22,6 +22,12 @@ const BLUE_SUBTOTAL_STYLE: React.CSSProperties = {
   printColorAdjust: 'exact',
 };
 
+const YELLOW_SUBTOTAL_STYLE: React.CSSProperties = {
+  backgroundColor: '#fff2cc',
+  WebkitPrintColorAdjust: 'exact',
+  printColorAdjust: 'exact',
+};
+
 export default function QuotationPaper({
   document,
   activeRev,
@@ -239,123 +245,86 @@ export default function QuotationPaper({
 
   const renderTableHeader = () => (
     <thead>
-      <tr
-        className="bg-[#a9d18e] text-black font-bold text-center border-b border-black"
-        style={GREEN_HEADER_STYLE}
-      >
-        <th
-          rowSpan={2}
-          className="border border-black p-1 w-8 sm:w-9 bg-[#a9d18e]"
-          style={GREEN_HEADER_STYLE}
-        >
-          Items
+      <tr className="bg-white text-black font-bold text-center border-b border-black text-[9.5px] sm:text-[10px]">
+        <th className="border border-black p-1 w-8 sm:w-9 align-middle">
+          ลำดับ
         </th>
-        <th
-          rowSpan={2}
-          className="border border-black p-1 text-center bg-[#a9d18e]"
-          style={GREEN_HEADER_STYLE}
-        >
-          Description
+        <th className="border border-black p-1 text-center align-middle">
+          รายการ / รายละเอียด
         </th>
-        <th
-          rowSpan={2}
-          className="border border-black p-1 w-9 sm:w-10 text-center bg-[#a9d18e]"
-          style={GREEN_HEADER_STYLE}
-        >
-          Unit
+        <th className="border border-black p-1 w-10 sm:w-12 text-center align-middle">
+          จำนวน
         </th>
-        <th
-          rowSpan={2}
-          className="border border-black p-1 w-10 sm:w-12 text-center bg-[#a9d18e]"
-          style={GREEN_HEADER_STYLE}
-        >
-          Quantity
+        <th className="border border-black p-1 w-9 sm:w-10 text-center align-middle">
+          หน่วย
         </th>
-        <th
-          colSpan={2}
-          className="border border-black p-1 text-center bg-[#a9d18e]"
-          style={GREEN_HEADER_STYLE}
-        >
-          Material Charge
+        <th className="border border-black p-1 w-12 sm:w-14 text-center align-middle leading-tight">
+          <div>ค่าวัสดุ</div>
+          <div className="text-[8.5px] font-semibold">ราคา/หน่วย</div>
         </th>
-        <th
-          colSpan={2}
-          className="border border-black p-1 text-center bg-[#a9d18e]"
-          style={GREEN_HEADER_STYLE}
-        >
-          Labour Charge
+        <th className="border border-black p-1 w-12 sm:w-14 text-center align-middle leading-tight">
+          <div>รวมค่าวัสดุ</div>
+          <div className="text-[8.5px] font-semibold">จำนวนเงิน</div>
         </th>
-        <th
-          rowSpan={2}
-          className="border border-black p-1 w-14 sm:w-16 text-center bg-[#a9d18e]"
-          style={GREEN_HEADER_STYLE}
-        >
-          Total
+        <th className="border border-black p-1 w-12 sm:w-14 text-center align-middle leading-tight">
+          <div>ค่าแรง</div>
+          <div className="text-[8.5px] font-semibold">ราคา/หน่วย</div>
         </th>
-      </tr>
-      <tr
-        className="bg-[#a9d18e] text-black font-bold text-center border-b border-black text-[9px] sm:text-[9.5px]"
-        style={GREEN_HEADER_STYLE}
-      >
-        <th
-          className="border border-black p-1 w-12 sm:w-14 bg-[#a9d18e]"
-          style={GREEN_HEADER_STYLE}
-        >
-          Qty / Price
+        <th className="border border-black p-1 w-12 sm:w-14 text-center align-middle leading-tight">
+          <div>รวมค่าแรง</div>
+          <div className="text-[8.5px] font-semibold">จำนวนเงิน</div>
         </th>
-        <th
-          className="border border-black p-1 w-12 sm:w-14 bg-[#a9d18e]"
-          style={GREEN_HEADER_STYLE}
-        >
-          Amount
-        </th>
-        <th
-          className="border border-black p-1 w-12 sm:w-14 bg-[#a9d18e]"
-          style={GREEN_HEADER_STYLE}
-        >
-          Qty/ Price
-        </th>
-        <th
-          className="border border-black p-1 w-12 sm:w-14 bg-[#a9d18e]"
-          style={GREEN_HEADER_STYLE}
-        >
-          Amount
+        <th className="border border-black p-1 w-14 sm:w-16 text-center align-middle">
+          ราคารวม
         </th>
       </tr>
     </thead>
   );
 
   const renderBoqRow = (row: PrintableBoqRow) => {
+    const isYellow = Boolean(row.isSubtotal);
+    const hasNumbers =
+      row.quantity > 0 ||
+      row.materialPrice > 0 ||
+      row.laborPrice > 0 ||
+      row.materialAmount > 0 ||
+      row.laborAmount > 0 ||
+      row.rowTotal > 0;
+    const rowStyle = isYellow ? YELLOW_SUBTOTAL_STYLE : undefined;
+    const rowBgClass = isYellow ? 'bg-[#fff2cc] font-bold border-y border-black' : '';
+
     if (row.type === 'single') {
       return (
-        <tr key={row.key} className="align-top">
-          <td className="border-x border-black p-1 text-center font-mono align-top">
+        <tr key={row.key} className={`align-top ${rowBgClass}`} style={rowStyle}>
+          <td className="border-x border-black p-1 text-center font-mono align-top font-bold">
             {row.itemCode}
           </td>
-          <td className="border-r border-black p-1">
-            <div className="font-semibold text-black whitespace-pre-line">{row.description}</div>
+          <td className={`border-r border-black p-1 ${isYellow ? 'text-center' : ''}`}>
+            <div className="font-bold text-black whitespace-pre-line">{row.description}</div>
             {row.specification && (
-              <div className="text-black whitespace-pre-line pl-2 text-[9px] sm:text-[9.5px]">
+              <div className="text-black whitespace-pre-line pl-2 text-[9px] sm:text-[9.5px] font-normal">
                 {row.specification}
               </div>
             )}
           </td>
-          <td className="border-r border-black p-1 text-center font-medium">{row.unit}</td>
-          <td className="border-r border-black p-1 text-center font-mono">{row.quantity}</td>
+          <td className="border-r border-black p-1 text-center font-mono">
+            {row.quantity > 0 ? row.quantity : ''}
+          </td>
+          <td className="border-r border-black p-1 text-center font-medium">{row.unit || ''}</td>
           <td className="border-r border-black p-1 text-right font-mono">
-            {row.materialPrice > 0 ? row.materialPrice.toLocaleString('th-TH') : '-'}
+            {row.materialPrice > 0 ? row.materialPrice.toLocaleString('th-TH') : hasNumbers ? '-' : ''}
           </td>
           <td className="border-r border-black p-1 text-right font-mono">
-            {row.materialAmount > 0 ? row.materialAmount.toLocaleString('th-TH') : '-'}
+            {row.materialAmount > 0 ? row.materialAmount.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
           </td>
           <td className="border-r border-black p-1 text-right font-mono">
-            {row.laborPrice > 0 ? row.laborPrice.toLocaleString('th-TH') : '-'}
+            {row.laborPrice > 0 ? row.laborPrice.toLocaleString('th-TH') : hasNumbers ? '-' : ''}
           </td>
           <td className="border-r border-black p-1 text-right font-mono">
-            {row.laborAmount > 0 ? row.laborAmount.toLocaleString('th-TH') : '-'}
+            {row.laborAmount > 0 ? row.laborAmount.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
           </td>
-          <td className="border-r border-black p-1 text-right font-mono font-semibold">
-            {row.rowTotal > 0 ? row.rowTotal.toLocaleString('th-TH') : '-'}
+          <td className="border-r border-black p-1 text-right font-mono font-bold">
+            {row.rowTotal > 0 ? row.rowTotal.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
           </td>
         </tr>
       );
@@ -363,7 +332,7 @@ export default function QuotationPaper({
 
     if (row.type === 'category') {
       return (
-        <tr key={row.key} className="font-bold align-top">
+        <tr key={row.key} className={`font-bold align-top ${rowBgClass}`} style={rowStyle}>
           <td className="border-x border-black p-1 text-center font-mono">{row.itemCode}</td>
           <td
             colSpan={row.isLongTitle ? 8 : 1}
@@ -386,45 +355,55 @@ export default function QuotationPaper({
       );
     }
 
+    const isBoldRow = Boolean(row.isBold || row.isSelfSub || row.hasSubCode || isYellow);
+
     return (
-      <tr key={row.key} className="align-top">
-        <td className="border-x border-black p-1 text-center font-mono text-black">
+      <tr key={row.key} className={`align-top ${rowBgClass}`} style={rowStyle}>
+        <td className={`border-x border-black p-1 text-center font-mono text-black ${isBoldRow ? 'font-bold' : ''}`}>
           {row.itemCode}
         </td>
         <td
           className={`border-r border-black p-1 ${
-            row.isSelfSub ? '' : row.hasSubCode ? 'pl-1.5' : 'pl-3'
+            isYellow
+              ? 'text-center font-bold'
+              : row.isSelfSub
+                ? ''
+                : row.hasSubCode
+                  ? 'pl-1.5'
+                  : 'pl-3'
           }`}
         >
           <div
             className={`text-black whitespace-pre-line ${
-              row.isSelfSub ? 'font-bold' : 'font-normal'
+              isBoldRow ? 'font-bold' : 'font-normal'
             }`}
           >
             {row.description}
           </div>
           {row.specification && (
-            <div className="text-black whitespace-pre-line pl-3 text-[9px] sm:text-[9.5px]">
+            <div className="text-black whitespace-pre-line pl-3 text-[9px] sm:text-[9.5px] font-normal">
               {row.specification}
             </div>
           )}
         </td>
-        <td className="border-r border-black p-1 text-center font-medium">{row.unit}</td>
-        <td className="border-r border-black p-1 text-center font-mono">{row.quantity}</td>
+        <td className="border-r border-black p-1 text-center font-mono">
+          {row.quantity > 0 ? row.quantity : ''}
+        </td>
+        <td className="border-r border-black p-1 text-center font-medium">{row.unit || ''}</td>
         <td className="border-r border-black p-1 text-right font-mono">
-          {row.materialPrice > 0 ? row.materialPrice.toLocaleString('th-TH') : '-'}
+          {row.materialPrice > 0 ? row.materialPrice.toLocaleString('th-TH') : hasNumbers ? '-' : ''}
         </td>
         <td className="border-r border-black p-1 text-right font-mono">
-          {row.materialAmount > 0 ? row.materialAmount.toLocaleString('th-TH') : '-'}
+          {row.materialAmount > 0 ? row.materialAmount.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
         </td>
         <td className="border-r border-black p-1 text-right font-mono">
-          {row.laborPrice > 0 ? row.laborPrice.toLocaleString('th-TH') : '-'}
+          {row.laborPrice > 0 ? row.laborPrice.toLocaleString('th-TH') : hasNumbers ? '-' : ''}
         </td>
         <td className="border-r border-black p-1 text-right font-mono">
-          {row.laborAmount > 0 ? row.laborAmount.toLocaleString('th-TH') : '-'}
+          {row.laborAmount > 0 ? row.laborAmount.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
         </td>
-        <td className="border-r border-black p-1 text-right font-mono font-semibold">
-          {row.rowTotal > 0 ? row.rowTotal.toLocaleString('th-TH') : '-'}
+        <td className={`border-r border-black p-1 text-right font-mono ${isBoldRow ? 'font-bold' : 'font-semibold'}`}>
+          {row.rowTotal > 0 ? row.rowTotal.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
         </td>
       </tr>
     );

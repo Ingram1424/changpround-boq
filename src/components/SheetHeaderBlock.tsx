@@ -52,16 +52,16 @@ interface CellDef {
 
 const LEFT_CELLS: CellDef[] = [
   { field: 'documentNumber', label: 'เลขที่ :', mono: true },
-  { field: 'attnName', label: 'เรียน :', placeholder: 'เช่น ผู้จัดการฝ่ายวิศวกรรม' },
-  { field: 'customerName', label: 'ลูกค้า :', placeholder: 'พิมพ์ค้นหาชื่อลูกค้า / หน่วยงาน หรือบริษัท' },
-  { field: 'customerAddress', label: 'ที่อยู่ :', placeholder: 'ที่อยู่ / สาขา / ที่ตั้ง' },
+  { field: 'attnName', label: 'เรียน :', placeholder: 'เช่น ผู้จัดการฝ่ายวิศวกรรม / คุณวุฒิชัย' },
+  { field: 'customerName', label: 'ลูกค้า :', placeholder: 'พิมพ์ชื่อลูกค้า / หน่วยงาน เพื่อค้นหาอัตโนมัติ' },
+  { field: 'customerAddress', label: 'ที่อยู่ :', placeholder: 'ที่อยู่ (ดึงอัตโนมัติเมื่อเลือกลูกค้า)' },
   { field: 'title', label: 'ชื่องาน :', placeholder: 'เช่น งานกั้นพื้นที่ด้วยกระจกอลูมิเนียม', required: true },
 ];
 
 const RIGHT_CELLS: (CellDef | null)[] = [
   { field: 'documentDate', label: 'วันที่ :', type: 'date' },
-  { field: 'contactPerson', label: 'ผู้ติดต่อ :', placeholder: 'ชื่อผู้ประสานงาน' },
-  { field: 'contactPhone', label: 'โทรศัพท์ :', placeholder: 'เช่น 097-5651656' },
+  null,
+  null,
   null,
   { field: 'workingLocation', label: 'สถานที่ :', placeholder: 'เช่น ชั้น 1 อาคาร B' },
 ];
@@ -181,9 +181,19 @@ export function SheetHeaderBlock({
       setHighlightIdx(-1);
     }
     if (goDown) {
-      if (!focusCell(side, rowIdx + 1) && side === 'L') focusCell('R', 0);
-    } else if (!focusCell(side, rowIdx - 1) && side === 'R') {
-      focusCell('L', LEFT_CELLS.length - 1);
+      let nextIdx = rowIdx + 1;
+      while (side === 'R' && nextIdx < LEFT_CELLS.length && !inputRefs.current[`R-${nextIdx}`]) {
+        nextIdx++;
+      }
+      if (!focusCell(side, nextIdx) && side === 'L') focusCell('R', 0);
+    } else {
+      let prevIdx = rowIdx - 1;
+      while (side === 'R' && prevIdx >= 0 && !inputRefs.current[`R-${prevIdx}`]) {
+        prevIdx--;
+      }
+      if (!focusCell(side, prevIdx) && side === 'R') {
+        focusCell('L', LEFT_CELLS.length - 1);
+      }
     }
   };
 
@@ -244,7 +254,9 @@ export function SheetHeaderBlock({
             </div>
             <div
               ref={isCustomerRow ? customerBoxRef : undefined}
-              className={`${VALUE_CLASS} ${isCustomerRow ? 'relative' : ''}`}
+              className={`${VALUE_CLASS} ${isCustomerRow ? 'relative' : ''} ${
+                !right ? 'lg:col-span-3' : ''
+              }`}
             >
               {renderInput(left, 'L', rowIdx)}
               {isCustomerRow && hasCustomers && (
@@ -331,12 +343,7 @@ export function SheetHeaderBlock({
                 <div className={LABEL_CLASS}>{right.label}</div>
                 <div className={VALUE_CLASS}>{renderInput(right, 'R', rowIdx)}</div>
               </>
-            ) : (
-              <>
-                <div className={LABEL_CLASS}>หน้า :</div>
-                <div className={`${VALUE_CLASS} px-2.5 py-1.5 text-slate-400`}>ระบบใส่ให้ตอนพิมพ์</div>
-              </>
-            )}
+            ) : null}
           </React.Fragment>
         );
       })}

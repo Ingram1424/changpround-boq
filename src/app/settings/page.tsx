@@ -18,8 +18,8 @@ export default function SettingsPage() {
     phone: '',
     email: '',
     website: '',
-    quotationPrefix: 'CP',
-    boqPrefix: 'CP',
+    quotationPrefix: 'CPE',
+    boqPrefix: 'CPE',
     defaultVatRate: 7.0,
     defaultPaymentTerms: '',
     defaultWarrantyDuration: '',
@@ -204,22 +204,22 @@ export default function SettingsPage() {
                 <label className="block font-semibold text-slate-700 mb-1">Prefix ใบเสนอราคา</label>
                 <input
                   type="text"
-                  value={settings.quotationPrefix || 'CP'}
+                  value={settings.quotationPrefix || 'CPE'}
                   onChange={(e) => setSettings({ ...settings, quotationPrefix: e.target.value })}
                   className="w-full border border-slate-300 rounded p-2 font-mono"
                 />
-                <span className="text-[11px] text-slate-400 mt-0.5 block">เช่น CP-69-001</span>
+                <span className="text-[11px] text-slate-400 mt-0.5 block">เช่น CPE-69001</span>
               </div>
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Prefix BOQ</label>
                 <input
                   type="text"
-                  value={settings.boqPrefix || 'CP'}
+                  value={settings.boqPrefix || 'CPE'}
                   onChange={(e) => setSettings({ ...settings, boqPrefix: e.target.value })}
                   className="w-full border border-slate-300 rounded p-2 font-mono"
                 />
-                <span className="text-[11px] text-slate-400 mt-0.5 block">เช่น CP-69-001</span>
+                <span className="text-[11px] text-slate-400 mt-0.5 block">เช่น CPE-69001</span>
               </div>
 
               <div>

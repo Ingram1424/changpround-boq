@@ -8,9 +8,9 @@ export interface NextNumberOptions {
 
 /**
  * Calculates the next available document number continuously in the format:
- * [PREFIX]-[YY]-[NNN] (default: CP-69-001)
+ * [PREFIX]-[YY][NNN] (default: CPE-69001)
  *
- * Reads the prefix dynamically from CompanySettings (falling back to "CP").
+ * Reads the prefix dynamically from CompanySettings (falling back to "CPE").
  * If any document is deleted or has a gap, it fills in sequentially
  * without skipping numbers.
  */
@@ -68,10 +68,10 @@ export async function getNextAvailableDocumentNumber(
   });
   const rawPrefix =
     docType === 'QUOTATION'
-      ? companySettings?.quotationPrefix || 'CP'
-      : companySettings?.boqPrefix || companySettings?.quotationPrefix || 'CP';
-  const prefix = rawPrefix.trim().replace(/-+$/, '') || 'CP';
-  const prefixPattern = `${prefix}-${thaiYear2Digits}-`;
+      ? companySettings?.quotationPrefix || 'CPE'
+      : companySettings?.boqPrefix || companySettings?.quotationPrefix || 'CPE';
+  const prefix = rawPrefix.trim().replace(/-+$/, '') || 'CPE';
+  const prefixPattern = `${prefix}-${thaiYear2Digits}`;
 
   // Query all existing documents matching this prefix pattern
   const existingDocs = await prisma.document.findMany({
@@ -86,6 +86,7 @@ export async function getNextAvailableDocumentNumber(
   const usedNumbers = new Set<number>();
   for (const doc of existingDocs) {
     const suffix = doc.documentNumber.slice(prefixPattern.length);
+    if (!/^\d+$/.test(suffix)) continue;
     const parsed = parseInt(suffix, 10);
     if (!isNaN(parsed) && parsed > 0) {
       usedNumbers.add(parsed);

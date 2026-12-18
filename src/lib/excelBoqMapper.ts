@@ -44,16 +44,22 @@ export function stripSubItemDash(text: string): string {
   return (text || '').replace(/^[\s\-•]+/, '').trim();
 }
 
+export function isSubtotalDescription(text: string): boolean {
+  const cleaned = (text || '').replace(/^[\s\-•]+/, '').trim();
+  return cleaned.startsWith('รวม');
+}
+
 function buildBoqItem(
   itemNo: number,
   description: string,
   row: ExcelBoqRow,
-  defaultQty = 1,
+  defaultQty = 0,
   itemCode?: string
 ): MappedBoqItem {
-  const q = row.quantity.trim() !== '' ? parseNum(row.quantity) : defaultQty;
-  const m = parseNum(row.materialPrice);
-  const l = parseNum(row.laborPrice);
+  const isSubtotal = isSubtotalDescription(description);
+  const q = isSubtotal ? 0 : row.quantity.trim() !== '' ? parseNum(row.quantity) : defaultQty;
+  const m = isSubtotal ? 0 : parseNum(row.materialPrice);
+  const l = isSubtotal ? 0 : parseNum(row.laborPrice);
   const mAmt = Math.round(q * m * 100) / 100;
   const lAmt = Math.round(q * l * 100) / 100;
   const unitPrice = Math.round((m + l) * 100) / 100;
@@ -64,7 +70,7 @@ function buildBoqItem(
     itemCode: itemCode !== undefined ? itemCode : (row.itemCode ?? '').trim(),
     description,
     specification: '',
-    unit: row.unit.trim() || 'JOB',
+    unit: isSubtotal ? '' : row.unit.trim(),
     quantity: q,
     materialPrice: m,
     materialAmount: mAmt,
@@ -99,8 +105,8 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
             itemCode: '',
             description: '',
             specification: '',
-            unit: 'JOB',
-            quantity: 1,
+            unit: '',
+            quantity: 0,
             materialPrice: 0,
             materialAmount: 0,
             laborPrice: 0,
@@ -138,7 +144,7 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
       return {
         itemCode: catCode,
         name: catName,
-        items: [buildBoqItem(1, catName, g.catRow, 1, catCode)],
+        items: [buildBoqItem(1, catName, g.catRow, 0, catCode)],
       };
     }
 
@@ -147,15 +153,17 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
       g.catRow &&
       (parseNum(g.catRow.materialPrice) > 0 || parseNum(g.catRow.laborPrice) > 0)
     ) {
-      items.push(buildBoqItem(1, catName, g.catRow, 1, catCode));
+      items.push(buildBoqItem(1, catName, g.catRow, 0, catCode));
     }
 
     g.subItems.forEach((sub) => {
       const subCode = (sub.itemCode ?? '').trim();
-      const formattedDesc = subCode
-        ? stripSubItemDash(sub.description) || sub.description.trim()
-        : formatSubItemWithDash(sub.description) || sub.description.trim();
-      items.push(buildBoqItem(items.length + 1, formattedDesc, sub, 1, subCode));
+      const isSubSum = isSubtotalDescription(sub.description);
+      const formattedDesc =
+        subCode || isSubSum
+          ? stripSubItemDash(sub.description) || sub.description.trim()
+          : sub.description.trim();
+      items.push(buildBoqItem(items.length + 1, formattedDesc, sub, 0, subCode));
     });
 
     return {
@@ -247,9 +255,12 @@ export function categoriesToExcelRows(
           id: nextId(),
           rowType: 'item',
           itemCode: subCode,
-          description: subCode ? stripSubItemDash(fullDesc) || fullDesc : formatSubItemWithDash(fullDesc) || '- ',
-          unit: it.unit || 'JOB',
-          quantity: it.quantity ? String(it.quantity) : '1',
+          description:
+            subCode || isSubtotalDescription(fullDesc)
+              ? stripSubItemDash(fullDesc) || fullDesc
+              : fullDesc,
+          unit: it.unit || '',
+          quantity: it.quantity ? String(it.quantity) : '',
           materialPrice: it.materialPrice ? String(it.materialPrice) : '',
           laborPrice: it.laborPrice ? String(it.laborPrice) : '',
         });

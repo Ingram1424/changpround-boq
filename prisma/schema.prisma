@@ -79,7 +79,7 @@ model Project {
 
 model Document {
   id                    String   @id @default(uuid())
-  documentNumber        String   @unique // e.g. CP-69-001
+  documentNumber        String   @unique // e.g. CPE-69001
   documentType          String   // "QUOTATION" | "BOQ"
   title                 String
   status                String   @default("DRAFT") // DRAFT, IN_PROGRESS, PENDING_REVIEW, APPROVED, SENT, ACCEPTED, REJECTED, CANCELLED
@@ -263,8 +263,8 @@ model CompanySettings {
   email                   String   @default("")
   website                 String   @default("")
   logoUrl                 String?
-  quotationPrefix         String   @default("CP")
-  boqPrefix               String   @default("CP")
+  quotationPrefix         String   @default("CPE")
+  boqPrefix               String   @default("CPE")
   defaultVatRate          Float    @default(7.0)
   defaultPaymentTerms     String   @default("มัดจำ 30% เมื่อลงนามสัญญา, 40% เมื่องานคืบหน้า 50%, 30% เมื่องานส่งมอบเรียบร้อย")
   defaultWarrantyDuration String   @default("1 ปี นับจากวันส่งมอบงาน")
