@@ -1581,7 +1581,36 @@ export default function EditDocumentPage() {
             เงื่อนไขทางการค้าและหมายเหตุท้ายเอกสาร
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                ระยะเวลายืนราคา (วัน)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={(() => {
+                  if (!expiryDate || !documentDate) return '';
+                  const diff = Math.round(
+                    (new Date(expiryDate).getTime() - new Date(documentDate).getTime()) /
+                      (1000 * 60 * 60 * 24)
+                  );
+                  return diff > 0 ? String(diff) : '';
+                })()}
+                onChange={(e) => {
+                  const days = parseInt(e.target.value, 10);
+                  if (!isNaN(days) && days > 0) {
+                    const base = documentDate ? new Date(documentDate) : new Date();
+                    base.setDate(base.getDate() + days);
+                    setExpiryDate(base.toISOString().slice(0, 10));
+                  } else {
+                    setExpiryDate('');
+                  }
+                }}
+                placeholder="เช่น 30"
+                className="w-full border border-slate-300 rounded px-2.5 py-2 text-xs bg-white font-mono"
+              />
+            </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 ระยะเวลาดำเนินงาน
@@ -1590,7 +1619,7 @@ export default function EditDocumentPage() {
                 type="text"
                 value={executionDuration}
                 onChange={(e) => setExecutionDuration(e.target.value)}
-                placeholder="เช่น 45 วัน นับจากได้รับหนังสือแจ้งเริ่มงาน"
+                placeholder="เช่น 30 วัน"
                 className="w-full border border-slate-300 rounded px-2.5 py-2 text-xs bg-white"
               />
             </div>

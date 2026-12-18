@@ -87,6 +87,13 @@ export default function QuotationPaper({
   const docDateObj = activeRev?.documentDate ? new Date(activeRev.documentDate) : new Date();
   const formattedDocDate = docDateObj.toLocaleDateString('th-TH');
   const formattedSlashDate = `${docDateObj.getDate()} / ${docDateObj.getMonth() + 1} / ${docDateObj.getFullYear() + 543}`;
+  const validityDays = (() => {
+    if (!activeRev?.expiryDate) return '';
+    const baseMs = activeRev?.documentDate ? new Date(activeRev.documentDate).getTime() : docDateObj.getTime();
+    const expMs = new Date(activeRev.expiryDate).getTime();
+    const diff = Math.round((expMs - baseMs) / (1000 * 60 * 60 * 24));
+    return diff > 0 ? String(diff) : '';
+  })();
 
   // Support both live preview (`sitePhotos`) and saved DB revisions (`sitePhotoUrl`)
   const photos = parseSitePhotos(activeRev?.sitePhotos ?? activeRev?.sitePhotoUrl);
@@ -497,13 +504,35 @@ export default function QuotationPaper({
                           className="border-x border-b border-black p-2 sm:p-2.5 align-top"
                         >
                           <div className="space-y-1 text-[9.5px] sm:text-[10px]">
-                            <div className="font-bold">
-                              หมายเหตุ : {activeRev?.notes || 'ระยะเวลาในการดำเนินงาน 30 วัน'}
+                            <div className="font-bold underline decoration-black underline-offset-2">
+                              เงื่อนไขการเสนอราคา / หมายเหตุ
                             </div>
-                            <div className="font-bold mt-1.5">เงื่อนไขในการชำระเงิน</div>
-                            <div className="text-black whitespace-pre-line pl-2">
-                              {activeRev?.paymentTerms || '- เบิกหลังส่งมอบงาน เครดิต 30 วัน'}
+                            <div className="text-black">
+                              1. ระยะเวลายืนราคา :{' '}
+                              <span className="inline-block border-b border-black/70 px-2 min-w-[28px] text-center font-mono">
+                                {validityDays || ''}
+                              </span>{' '}
+                              วัน | ระยะเวลาในการดำเนินงาน :{' '}
+                              <span className="inline-block border-b border-black/70 px-2 min-w-[28px] text-center">
+                                {activeRev?.executionDuration
+                                  ? activeRev.executionDuration.replace(/\s*วัน\s*$/, '')
+                                  : ''}
+                              </span>{' '}
+                              วัน
                             </div>
+                            <div>
+                              <span className="font-semibold">2. เงื่อนไขการชำระเงิน</span>
+                              <div className="text-black whitespace-pre-line pl-3 mt-0.5">
+                                {activeRev?.paymentTerms || '- เบิกหลังส่งมอบงาน เครดิต 30 วัน'}
+                              </div>
+                            </div>
+                            {activeRev?.notes &&
+                            activeRev.notes.trim() &&
+                            activeRev.notes.trim() !== 'ระยะเวลาในการดำเนินงาน 30 วัน' ? (
+                              <div className="text-black whitespace-pre-line">
+                                <span className="font-semibold">3. หมายเหตุ :</span> {activeRev.notes}
+                              </div>
+                            ) : null}
                           </div>
                         </td>
 
@@ -570,113 +599,82 @@ export default function QuotationPaper({
                 </tbody>
               </table>
 
-              {/* 3 Authentic Signature Boxes (strictly on the final BOQ page) */}
+              {/* 2 Signature Boxes (strictly on the final BOQ page) */}
               {pageSlice.isLastPage && (
                 <>
                   <div
-                    className="border-x border-b border-black grid grid-cols-3 text-center text-[9.5px] sm:text-[10px] bg-white break-inside-avoid page-break-inside-avoid"
+                    className="border-x border-b border-black grid grid-cols-2 text-center text-[9.5px] sm:text-[10px] bg-white break-inside-avoid page-break-inside-avoid"
                     style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}
                   >
-                    {/* Col 1: ผู้ตกลงรับราคา */}
-                    <div className="p-2 sm:p-2.5 pb-2.5 border-r border-black flex flex-col justify-between min-h-[110px]">
-                      <div className="font-bold text-black h-5 flex items-center justify-center">
-                        ผู้ตกลงรับราคา
+                    {/* Left: ผู้มีอำนาจลงนาม */}
+                    <div className="p-3 sm:p-4 border-r border-black flex flex-col justify-between min-h-[100px]">
+                      <div className="flex items-end justify-center gap-2 flex-1 pt-2">
+                        <span className="font-bold text-black shrink-0">ผู้มีอำนาจลงนาม</span>
+                        <div className="flex flex-col items-center">
+                          <div className="h-9 flex items-end justify-center">
+                            {activeRev?.approvedSignatureUrl || activeRev?.preparedSignatureUrl ? (
+                              <img
+                                src={activeRev.approvedSignatureUrl || activeRev.preparedSignatureUrl}
+                                alt="Authorized Signature"
+                                className="h-8 max-w-[140px] object-contain"
+                                onError={(e) => {
+                                  (e.target as HTMLElement).style.display = 'none';
+                                }}
+                              />
+                            ) : null}
+                          </div>
+                          <div className="w-[150px] border-b border-dashed border-black"></div>
+                        </div>
+                        <span className="text-[9.5px] text-black font-medium shrink-0">
+                          (
+                          {activeRev?.approvedBy &&
+                          activeRev.approvedBy !== 'ผู้มีอำนาจลงนาม / AUTHORIZED SIGNATURE'
+                            ? activeRev.approvedBy
+                            : activeRev?.preparedBy || '................................'}
+                          )
+                        </span>
                       </div>
-                      <div className="flex-1 flex flex-col items-center justify-end">
-                        <div className="h-9 flex items-end justify-center mb-1">
-                          {activeRev?.clientSignatureUrl ? (
-                            <img
-                              src={activeRev.clientSignatureUrl}
-                              alt="Client Signature"
-                              className="h-8 max-w-[150px] object-contain"
-                            />
-                          ) : null}
-                        </div>
-                        <div className="w-[160px] border-b border-dashed border-black mx-auto"></div>
-                        <div className="h-4 flex items-center justify-center text-[9px] sm:text-[9.5px] text-black font-medium mt-0.5">
-                          {activeRev?.clientSignerName ? `(${activeRev.clientSignerName})` : ''}
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-center gap-1.5 w-[160px] mx-auto text-[9px] sm:text-[9.5px] mt-2">
-                        <span className="shrink-0 text-black">วันที่</span>
-                        <div className="flex-1 border-b border-dashed border-black relative flex items-center justify-center h-4">
-                          {activeRev?.clientSignedDate ? (
-                            <span className="font-mono text-[9px] sm:text-[9.5px] text-black absolute bottom-0.5 text-center">
-                              {new Date(activeRev.clientSignedDate).toLocaleDateString('th-TH')}
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Col 2: ผู้จัดทำและเสนอราคา */}
-                    <div className="p-2 sm:p-2.5 pb-2.5 border-r border-black flex flex-col justify-between min-h-[110px]">
-                      <div className="font-bold text-black h-5 flex items-center justify-center">
-                        ผู้จัดทำและเสนอราคา
-                      </div>
-                      <div className="flex-1 flex flex-col items-center justify-end">
-                        <div className="h-9 flex items-end justify-center mb-1">
-                          {activeRev?.preparedSignatureUrl ? (
-                            <img
-                              src={activeRev.preparedSignatureUrl}
-                              alt="Prepared Signature"
-                              className="h-8 max-w-[150px] object-contain"
-                            />
-                          ) : null}
-                        </div>
-                        <div className="w-[160px] border-b border-dashed border-black mx-auto"></div>
-                        <div className="h-4 flex items-center justify-center text-[9px] sm:text-[9.5px] text-black font-medium mt-0.5">
-                          ({activeRev?.preparedBy || 'ผู้จัดทำและเสนอราคา'})
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-center gap-1.5 w-[160px] mx-auto text-[9px] sm:text-[9.5px] mt-2">
-                        <span className="shrink-0 text-black">วันที่</span>
-                        <div className="flex-1 border-b border-dashed border-black relative flex items-center justify-center h-4">
-                          {activeRev?.preparedDate || formattedDocDate ? (
-                            <span className="font-mono text-[9px] sm:text-[9.5px] text-black absolute bottom-0.5 text-center">
-                              {activeRev?.preparedDate
-                                ? new Date(activeRev.preparedDate).toLocaleDateString('th-TH')
-                                : formattedDocDate}
-                            </span>
-                          ) : null}
-                        </div>
+                      <div className="flex items-center justify-center gap-1.5 text-[9.5px] text-black mt-3">
+                        <span>วันที่</span>
+                        <span className="border-b border-dashed border-black px-3 font-mono min-w-[90px] text-center">
+                          {activeRev?.approvedDate
+                            ? new Date(activeRev.approvedDate).toLocaleDateString('th-TH')
+                            : activeRev?.preparedDate
+                              ? new Date(activeRev.preparedDate).toLocaleDateString('th-TH')
+                              : formattedSlashDate}
+                        </span>
                       </div>
                     </div>
 
-                    {/* Col 3: บริษัท ช่างพราว เอ็นจิเนียริ่ง จำกัด */}
-                    <div className="p-2 sm:p-2.5 pb-2.5 flex flex-col justify-between min-h-[110px]">
-                      <div className="font-bold text-black h-5 flex items-center justify-center">
-                        {company.companyNameTh}
+                    {/* Right: ผู้อนุมัติการสั่งซื้อ */}
+                    <div className="p-3 sm:p-4 flex flex-col justify-between min-h-[100px]">
+                      <div className="flex items-end justify-center gap-2 flex-1 pt-2">
+                        <span className="font-bold text-black shrink-0">ผู้อนุมัติการสั่งซื้อ</span>
+                        <div className="flex flex-col items-center">
+                          <div className="h-9 flex items-end justify-center">
+                            {activeRev?.clientSignatureUrl ? (
+                              <img
+                                src={activeRev.clientSignatureUrl}
+                                alt="Client Signature"
+                                className="h-8 max-w-[140px] object-contain"
+                              />
+                            ) : null}
+                          </div>
+                          <div className="w-[150px] border-b border-dashed border-black"></div>
+                        </div>
+                        {activeRev?.clientSignerName ? (
+                          <span className="text-[9.5px] text-black font-medium shrink-0">
+                            ({activeRev.clientSignerName})
+                          </span>
+                        ) : null}
                       </div>
-                      <div className="flex-1 flex flex-col items-center justify-end">
-                        <div className="h-9 flex items-end justify-center mb-1">
-                          {activeRev?.approvedSignatureUrl ? (
-                            <img
-                              src={activeRev.approvedSignatureUrl}
-                              alt="Signature"
-                              className="h-8 max-w-[150px] object-contain"
-                              onError={(e) => {
-                                (e.target as HTMLElement).style.display = 'none';
-                              }}
-                            />
-                          ) : null}
-                        </div>
-                        <div className="w-[160px] border-b border-dashed border-black mx-auto"></div>
-                        <div className="h-4 flex items-center justify-center text-[9px] sm:text-[9.5px] text-black font-medium mt-0.5">
-                          ({activeRev?.approvedBy || 'ผู้มีอำนาจลงนาม / AUTHORIZED SIGNATURE'})
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-center gap-1.5 w-[160px] mx-auto text-[9px] sm:text-[9.5px] mt-2">
-                        <span className="shrink-0 text-black">วันที่</span>
-                        <div className="flex-1 border-b border-dashed border-black relative flex items-center justify-center h-4">
-                          {activeRev?.approvedDate || formattedDocDate ? (
-                            <span className="font-mono text-[9px] sm:text-[9.5px] text-black absolute bottom-0.5 text-center">
-                              {activeRev?.approvedDate
-                                ? new Date(activeRev.approvedDate).toLocaleDateString('th-TH')
-                                : formattedDocDate}
-                            </span>
-                          ) : null}
-                        </div>
+                      <div className="flex items-center justify-center gap-1.5 text-[9.5px] text-black mt-3">
+                        <span>วันที่</span>
+                        <span className="border-b border-dashed border-black px-3 font-mono min-w-[90px] text-center">
+                          {activeRev?.clientSignedDate
+                            ? new Date(activeRev.clientSignedDate).toLocaleDateString('th-TH')
+                            : '____ / ____ / ____'}
+                        </span>
                       </div>
                     </div>
                   </div>
