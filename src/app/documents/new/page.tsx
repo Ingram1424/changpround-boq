@@ -1454,252 +1454,28 @@ function NewDocumentForm() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* 1. ผู้ตกลงรับราคา */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* 1. ผู้มีอำนาจลงนาม */}
             <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-800">1. ผู้ตกลงรับราคา</span>
-                <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-semibold">Customer / Client</span>
+                <span className="text-xs font-bold text-slate-800">1. ผู้มีอำนาจลงนาม</span>
+                <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-semibold">Chang Pround</span>
               </div>
-              <p className="text-[11px] text-slate-500">สามารถเขียนชื่อ หรือแนบรูปลายเซ็น (หรือเว้นไว้เซ็นสด)</p>
+              <p className="text-[11px] text-slate-500">เลือกพิมพ์ชื่อ หรือเซ็น/แนบรูปลายเซ็นผู้มีอำนาจลงนาม</p>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล ผู้ตกลงรับราคา</label>
-                <input
-                  type="text"
-                  value={clientSignerName}
-                  onChange={(e) => setClientSignerName(e.target.value)}
-                  placeholder="เช่น นายสมชาย ใจดี หรือเว้นว่างหากเซ็นสด"
-                  className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">วันที่ตกลงรับราคา</label>
-                <input
-                  type="date"
-                  value={clientSignedDate}
-                  onChange={(e) => setClientSignedDate(e.target.value)}
-                  className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white font-mono focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">รูปลายเซ็นดิจิทัล (ถ้ามี)</label>
-                {clientSignatureUrl ? (
-                  <div className="p-2.5 bg-white rounded-lg border border-slate-200 flex flex-col gap-2">
-                    <div className="flex items-center justify-center bg-slate-50/60 rounded p-1.5 min-h-[50px]">
-                      <img src={clientSignatureUrl} alt="ลายเซ็นลูกค้า" className="h-10 max-w-[140px] object-contain" />
-                    </div>
-                    <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[11px]">
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSignModalConfig({
-                              isOpen: true,
-                              title: 'เซ็นลายเซ็นผู้ตกลงรับราคา',
-                              onSave: (url) => setClientSignatureUrl(url),
-                            })
-                          }
-                          className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium inline-flex items-center gap-1"
-                        >
-                          <PenTool className="w-3 h-3 text-slate-600" />
-                          <span>เซ็นใหม่</span>
-                        </button>
-                        <label className="cursor-pointer px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium inline-flex items-center gap-1">
-                          <Upload className="w-3 h-3 text-slate-600" />
-                          <span>แนบไฟล์ใหม่</span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              if (f) handleUploadSignature(f, setClientSignatureUrl);
-                              e.target.value = '';
-                            }}
-                            className="hidden"
-                          />
-                        </label>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setClientSignatureUrl('')}
-                        className="p-1 text-rose-600 hover:bg-rose-50 rounded"
-                        title="ลบลายเซ็น"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSignModalConfig({
-                          isOpen: true,
-                          title: 'เซ็นลายเซ็นผู้ตกลงรับราคา',
-                          onSave: (url) => setClientSignatureUrl(url),
-                        })
-                      }
-                      className="flex items-center justify-center gap-1.5 p-2 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-800 text-[11px] font-semibold transition shadow-2xs"
-                    >
-                      <PenTool className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>เซ็นสด</span>
-                    </button>
-                    <label className="cursor-pointer flex items-center justify-center gap-1.5 p-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold transition shadow-2xs">
-                      <Upload className="w-3.5 h-3.5 text-slate-500" />
-                      <span>แนบไฟล์</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) handleUploadSignature(f, setClientSignatureUrl);
-                          e.target.value = '';
-                        }}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* 2. ผู้จัดทำและเสนอราคา */}
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-800">2. ผู้จัดทำและเสนอราคา</span>
-                <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-semibold">Prepared By</span>
-              </div>
-              <p className="text-[11px] text-slate-500">เลือกพิมพ์ชื่อลงในช่อง หรือแนบรูปลายเซ็นดิจิทัล</p>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล ผู้จัดทำ</label>
-                <input
-                  type="text"
-                  value={preparedBy}
-                  onChange={(e) => setPreparedBy(e.target.value)}
-                  placeholder="เช่น ชื่อผู้จัดทำเอกสาร"
-                  className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">วันที่เสนอราคา</label>
-                <input
-                  type="date"
-                  value={preparedDate}
-                  onChange={(e) => setPreparedDate(e.target.value)}
-                  className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white font-mono focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">รูปลายเซ็นดิจิทัล (ถ้ามี)</label>
-                {preparedSignatureUrl ? (
-                  <div className="p-2.5 bg-white rounded-lg border border-slate-200 flex flex-col gap-2">
-                    <div className="flex items-center justify-center bg-slate-50/60 rounded p-1.5 min-h-[50px]">
-                      <img src={preparedSignatureUrl} alt="ลายเซ็น" className="h-10 max-w-[140px] object-contain" />
-                    </div>
-                    <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[11px]">
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSignModalConfig({
-                              isOpen: true,
-                              title: 'เซ็นลายเซ็นผู้จัดทำและเสนอราคา',
-                              onSave: (url) => setPreparedSignatureUrl(url),
-                            })
-                          }
-                          className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium inline-flex items-center gap-1"
-                        >
-                          <PenTool className="w-3 h-3 text-slate-600" />
-                          <span>เซ็นใหม่</span>
-                        </button>
-                        <label className="cursor-pointer px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium inline-flex items-center gap-1">
-                          <Upload className="w-3 h-3 text-slate-600" />
-                          <span>แนบไฟล์ใหม่</span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              if (f) handleUploadSignature(f, setPreparedSignatureUrl);
-                              e.target.value = '';
-                            }}
-                            className="hidden"
-                          />
-                        </label>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setPreparedSignatureUrl('')}
-                        className="p-1 text-rose-600 hover:bg-rose-50 rounded"
-                        title="ลบลายเซ็น"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSignModalConfig({
-                          isOpen: true,
-                          title: 'เซ็นลายเซ็นผู้จัดทำและเสนอราคา',
-                          onSave: (url) => setPreparedSignatureUrl(url),
-                        })
-                      }
-                      className="flex items-center justify-center gap-1.5 p-2 rounded-lg border border-blue-300 bg-white hover:bg-blue-50 text-blue-800 text-[11px] font-semibold transition shadow-2xs"
-                    >
-                      <PenTool className="w-3.5 h-3.5 text-blue-600" />
-                      <span>เซ็นสด</span>
-                    </button>
-                    <label className="cursor-pointer flex items-center justify-center gap-1.5 p-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold transition shadow-2xs">
-                      <Upload className="w-3.5 h-3.5 text-slate-500" />
-                      <span>แนบไฟล์</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) handleUploadSignature(f, setPreparedSignatureUrl);
-                          e.target.value = '';
-                        }}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* 3. บริษัท ช่างพราว เอ็นจิเนียริ่ง จำกัด */}
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-800">3. บริษัท ช่างพราว เอ็นจิเนียริ่ง จำกัด</span>
-                <span className="text-[10px] bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded font-semibold">Authorized</span>
-              </div>
-              <p className="text-[11px] text-slate-500">ผู้มีอำนาจลงนาม พร้อมลายเซ็นและตราประทับบริษัท</p>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">ชื่อ / ตำแหน่ง</label>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล ผู้มีอำนาจลงนาม</label>
                 <input
                   type="text"
                   value={approvedBy}
                   onChange={(e) => setApprovedBy(e.target.value)}
-                  placeholder="เช่น ผู้มีอำนาจลงนาม / AUTHORIZED SIGNATURE"
+                  placeholder="เช่น นายเอกชัย ปริมาท"
                   className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">วันที่อนุมัติ</label>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">วันที่ลงนาม</label>
                 <input
                   type="date"
                   value={approvedDate}
@@ -1709,11 +1485,11 @@ function NewDocumentForm() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">รูปลายเซ็น + ตราประทับ</label>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">รูปลายเซ็นดิจิทัล (ถ้ามี)</label>
                 {approvedSignatureUrl ? (
                   <div className="p-2.5 bg-white rounded-lg border border-slate-200 flex flex-col gap-2">
                     <div className="flex items-center justify-center bg-slate-50/60 rounded p-1.5 min-h-[50px]">
-                      <img src={approvedSignatureUrl} alt="ลายเซ็น" className="h-10 max-w-[140px] object-contain" />
+                      <img src={approvedSignatureUrl} alt="ลายเซ็นผู้มีอำนาจลงนาม" className="h-10 max-w-[140px] object-contain" />
                     </div>
                     <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[11px]">
                       <div className="flex items-center gap-1.5">
@@ -1767,9 +1543,9 @@ function NewDocumentForm() {
                           onSave: (url) => setApprovedSignatureUrl(url),
                         })
                       }
-                      className="flex items-center justify-center gap-1.5 p-2 rounded-lg border border-purple-300 bg-white hover:bg-purple-50 text-purple-800 text-[11px] font-semibold transition shadow-2xs"
+                      className="flex items-center justify-center gap-1.5 p-2 rounded-lg border border-blue-300 bg-white hover:bg-blue-50 text-blue-800 text-[11px] font-semibold transition shadow-2xs"
                     >
-                      <PenTool className="w-3.5 h-3.5 text-purple-600" />
+                      <PenTool className="w-3.5 h-3.5 text-blue-600" />
                       <span>เซ็นสด</span>
                     </button>
                     <label className="cursor-pointer flex items-center justify-center gap-1.5 p-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold transition shadow-2xs">
@@ -1781,6 +1557,118 @@ function NewDocumentForm() {
                         onChange={(e) => {
                           const f = e.target.files?.[0];
                           if (f) handleUploadSignature(f, setApprovedSignatureUrl);
+                          e.target.value = '';
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* 2. ผู้อนุมัติการสั่งซื้อ */}
+            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-800">2. ผู้อนุมัติการสั่งซื้อ</span>
+                <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-semibold">Customer / Client</span>
+              </div>
+              <p className="text-[11px] text-slate-500">สามารถเขียนชื่อ หรือแนบรูปลายเซ็น (หรือเว้นไว้เซ็นสด)</p>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล ผู้อนุมัติการสั่งซื้อ</label>
+                <input
+                  type="text"
+                  value={clientSignerName}
+                  onChange={(e) => setClientSignerName(e.target.value)}
+                  placeholder="เช่น นายสมชาย ใจดี หรือเว้นว่างหากเซ็นสด"
+                  className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">วันที่อนุมัติการสั่งซื้อ</label>
+                <input
+                  type="date"
+                  value={clientSignedDate}
+                  onChange={(e) => setClientSignedDate(e.target.value)}
+                  className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white font-mono focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">รูปลายเซ็นดิจิทัล (ถ้ามี)</label>
+                {clientSignatureUrl ? (
+                  <div className="p-2.5 bg-white rounded-lg border border-slate-200 flex flex-col gap-2">
+                    <div className="flex items-center justify-center bg-slate-50/60 rounded p-1.5 min-h-[50px]">
+                      <img src={clientSignatureUrl} alt="ลายเซ็นผู้อนุมัติการสั่งซื้อ" className="h-10 max-w-[140px] object-contain" />
+                    </div>
+                    <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[11px]">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSignModalConfig({
+                              isOpen: true,
+                              title: 'เซ็นลายเซ็นผู้อนุมัติการสั่งซื้อ',
+                              onSave: (url) => setClientSignatureUrl(url),
+                            })
+                          }
+                          className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium inline-flex items-center gap-1"
+                        >
+                          <PenTool className="w-3 h-3 text-slate-600" />
+                          <span>เซ็นใหม่</span>
+                        </button>
+                        <label className="cursor-pointer px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium inline-flex items-center gap-1">
+                          <Upload className="w-3 h-3 text-slate-600" />
+                          <span>แนบไฟล์ใหม่</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) handleUploadSignature(f, setClientSignatureUrl);
+                              e.target.value = '';
+                            }}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setClientSignatureUrl('')}
+                        className="p-1 text-rose-600 hover:bg-rose-50 rounded"
+                        title="ลบลายเซ็น"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSignModalConfig({
+                          isOpen: true,
+                          title: 'เซ็นลายเซ็นผู้อนุมัติการสั่งซื้อ',
+                          onSave: (url) => setClientSignatureUrl(url),
+                        })
+                      }
+                      className="flex items-center justify-center gap-1.5 p-2 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-800 text-[11px] font-semibold transition shadow-2xs"
+                    >
+                      <PenTool className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>เซ็นสด</span>
+                    </button>
+                    <label className="cursor-pointer flex items-center justify-center gap-1.5 p-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold transition shadow-2xs">
+                      <Upload className="w-3.5 h-3.5 text-slate-500" />
+                      <span>แนบไฟล์</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) handleUploadSignature(f, setClientSignatureUrl);
                           e.target.value = '';
                         }}
                         className="hidden"
