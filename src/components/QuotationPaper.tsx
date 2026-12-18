@@ -432,7 +432,7 @@ export default function QuotationPaper({
               {renderHeaderAndInfo(pageNumber)}
 
               {/* Table of BOQ Items */}
-              <table className="w-full border-collapse border border-black text-[9.5px] sm:text-[10px] mb-0">
+              <table className="w-full border-collapse text-[9.5px] sm:text-[10px] mb-0">
                 {renderTableHeader()}
                 <tbody>
                   {pageSlice.rows.map((row) => renderBoqRow(row))}
@@ -496,49 +496,17 @@ export default function QuotationPaper({
                         </td>
                       </tr>
 
-                      {/* Remarks & Financial Totals (Customer-facing: no Overhead & Profit line) */}
+                      {/* Financial Totals (Right-aligned box, left area empty & borderless) */}
                       <tr>
                         <td
                           colSpan={4}
                           rowSpan={summaryRowSpan}
-                          className="border-x border-b border-black p-2 sm:p-2.5 align-top"
-                        >
-                          <div className="space-y-1 text-[9.5px] sm:text-[10px]">
-                            <div className="font-bold underline decoration-black underline-offset-2">
-                              เงื่อนไขการเสนอราคา / หมายเหตุ
-                            </div>
-                            <div className="text-black">
-                              1. ระยะเวลายืนราคา :{' '}
-                              <span className="inline-block border-b border-black/70 px-2 min-w-[28px] text-center font-mono">
-                                {validityDays || ''}
-                              </span>{' '}
-                              วัน | ระยะเวลาในการดำเนินงาน :{' '}
-                              <span className="inline-block border-b border-black/70 px-2 min-w-[28px] text-center">
-                                {activeRev?.executionDuration
-                                  ? activeRev.executionDuration.replace(/\s*วัน\s*$/, '')
-                                  : ''}
-                              </span>{' '}
-                              วัน
-                            </div>
-                            <div>
-                              <span className="font-semibold">2. เงื่อนไขการชำระเงิน</span>
-                              <div className="text-black whitespace-pre-line pl-3 mt-0.5">
-                                {activeRev?.paymentTerms || '- เบิกหลังส่งมอบงาน เครดิต 30 วัน'}
-                              </div>
-                            </div>
-                            {activeRev?.notes &&
-                            activeRev.notes.trim() &&
-                            activeRev.notes.trim() !== 'ระยะเวลาในการดำเนินงาน 30 วัน' ? (
-                              <div className="text-black whitespace-pre-line">
-                                <span className="font-semibold">3. หมายเหตุ :</span> {activeRev.notes}
-                              </div>
-                            ) : null}
-                          </div>
-                        </td>
+                          className="border-0 bg-transparent p-0"
+                        />
 
                         <td
                           colSpan={4}
-                          className="border-r border-b border-black p-1 pl-2 text-left font-semibold text-[9.5px] sm:text-[10px]"
+                          className="border-l border-r border-b border-black p-1 pl-2 text-left font-semibold text-[9.5px] sm:text-[10px]"
                         >
                           ค่าใช้จ่ายทั้งหมด
                         </td>
@@ -550,7 +518,7 @@ export default function QuotationPaper({
                       <tr>
                         <td
                           colSpan={4}
-                          className="border-r border-b border-black p-1 pl-2 text-left font-semibold text-[9.5px] sm:text-[10px]"
+                          className="border-l border-r border-b border-black p-1 pl-2 text-left font-semibold text-[9.5px] sm:text-[10px]"
                         >
                           ค่าดำเนินการและผลกำไร
                         </td>
@@ -562,7 +530,7 @@ export default function QuotationPaper({
                       <tr>
                         <td
                           colSpan={4}
-                          className="border-r border-b border-black p-1 pl-2 text-left font-semibold text-[9.5px] sm:text-[10px]"
+                          className="border-l border-r border-b border-black p-1 pl-2 text-left font-semibold text-[9.5px] sm:text-[10px]"
                         >
                           ราคารวมทั้งหมด
                         </td>
@@ -574,7 +542,7 @@ export default function QuotationPaper({
                       <tr>
                         <td
                           colSpan={4}
-                          className="border-r border-b border-black p-1 pl-2 text-left font-semibold text-[9.5px] sm:text-[10px]"
+                          className="border-l border-r border-b border-black p-1 pl-2 text-left font-semibold text-[9.5px] sm:text-[10px]"
                         >
                           ภาษีมูลค่าเพิ่ม {vatRate}%
                         </td>
@@ -586,7 +554,7 @@ export default function QuotationPaper({
                       <tr>
                         <td
                           colSpan={4}
-                          className="border-r border-b border-black p-1 pl-2 text-left font-bold text-[9.5px] sm:text-[10px]"
+                          className="border-l border-r border-b border-black p-1 pl-2 text-left font-bold text-[9.5px] sm:text-[10px]"
                         >
                           รวมยอดเงินทั้งหมด
                         </td>
@@ -599,16 +567,50 @@ export default function QuotationPaper({
                 </tbody>
               </table>
 
-              {/* 2 Signature Boxes (strictly on the final BOQ page) */}
+              {/* Remarks & 2 Signature Boxes (outside table, strictly on the final BOQ page) */}
               {pageSlice.isLastPage && (
-                <>
-                  <div
-                    className="border-x border-b border-black grid grid-cols-2 text-center text-[9.5px] sm:text-[10px] bg-white break-inside-avoid page-break-inside-avoid"
-                    style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}
-                  >
+                <div
+                  className="mt-2.5 text-[9.5px] sm:text-[10px] text-black bg-white break-inside-avoid page-break-inside-avoid space-y-3"
+                  style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}
+                >
+                  {/* Remarks / Commercial Terms outside the table */}
+                  <div className="space-y-1 px-0.5">
+                    <div className="font-bold underline decoration-black underline-offset-2">
+                      เงื่อนไขการเสนอราคา / หมายเหตุ
+                    </div>
+                    <div className="text-black">
+                      1. ระยะเวลายืนราคา :{' '}
+                      <span className="inline-block border-b border-black/70 px-2 min-w-[28px] text-center font-mono">
+                        {validityDays || ''}
+                      </span>{' '}
+                      วัน | ระยะเวลาในการดำเนินงาน :{' '}
+                      <span className="inline-block border-b border-black/70 px-2 min-w-[28px] text-center">
+                        {activeRev?.executionDuration
+                          ? activeRev.executionDuration.replace(/\s*วัน\s*$/, '')
+                          : ''}
+                      </span>{' '}
+                      วัน
+                    </div>
+                    <div>
+                      <span className="font-semibold">2. เงื่อนไขการชำระเงิน</span>
+                      <div className="text-black whitespace-pre-line pl-3 mt-0.5">
+                        {activeRev?.paymentTerms || '- เบิกหลังส่งมอบงาน เครดิต 30 วัน'}
+                      </div>
+                    </div>
+                    {activeRev?.notes &&
+                    activeRev.notes.trim() &&
+                    activeRev.notes.trim() !== 'ระยะเวลาในการดำเนินงาน 30 วัน' ? (
+                      <div className="text-black whitespace-pre-line">
+                        <span className="font-semibold">3. หมายเหตุ :</span> {activeRev.notes}
+                      </div>
+                    ) : null}
+                  </div>
+
+                  {/* 2 Signature Boxes outside the table */}
+                  <div className="grid grid-cols-2 gap-4 text-center pt-1">
                     {/* Left: ผู้มีอำนาจลงนาม */}
-                    <div className="p-3 sm:p-4 border-r border-black flex flex-col justify-between min-h-[100px]">
-                      <div className="flex items-end justify-center gap-2 flex-1 pt-2">
+                    <div className="px-2 py-2 flex flex-col justify-between min-h-[82px]">
+                      <div className="flex items-end justify-center gap-1.5 flex-wrap pt-1">
                         <span className="font-bold text-black shrink-0">ผู้มีอำนาจลงนาม</span>
                         <div className="flex flex-col items-center">
                           <div className="h-9 flex items-end justify-center">
@@ -616,16 +618,16 @@ export default function QuotationPaper({
                               <img
                                 src={activeRev.approvedSignatureUrl || activeRev.preparedSignatureUrl}
                                 alt="Authorized Signature"
-                                className="h-8 max-w-[140px] object-contain"
+                                className="h-8 max-w-[115px] object-contain"
                                 onError={(e) => {
                                   (e.target as HTMLElement).style.display = 'none';
                                 }}
                               />
                             ) : null}
                           </div>
-                          <div className="w-[150px] border-b border-dashed border-black"></div>
+                          <div className="w-[100px] sm:w-[115px] border-b border-dashed border-black"></div>
                         </div>
-                        <span className="text-[9.5px] text-black font-medium shrink-0">
+                        <span className="text-[9.5px] text-black font-medium">
                           (
                           {activeRev?.approvedBy &&
                           activeRev.approvedBy !== 'ผู้มีอำนาจลงนาม / AUTHORIZED SIGNATURE'
@@ -634,9 +636,9 @@ export default function QuotationPaper({
                           )
                         </span>
                       </div>
-                      <div className="flex items-center justify-center gap-1.5 text-[9.5px] text-black mt-3">
+                      <div className="flex items-center justify-center gap-1.5 text-[9.5px] text-black mt-2.5">
                         <span>วันที่</span>
-                        <span className="border-b border-dashed border-black px-3 font-mono min-w-[90px] text-center">
+                        <span className="border-b border-dashed border-black px-3 font-mono min-w-[85px] text-center">
                           {activeRev?.approvedDate
                             ? new Date(activeRev.approvedDate).toLocaleDateString('th-TH')
                             : activeRev?.preparedDate
@@ -647,8 +649,8 @@ export default function QuotationPaper({
                     </div>
 
                     {/* Right: ผู้อนุมัติการสั่งซื้อ */}
-                    <div className="p-3 sm:p-4 flex flex-col justify-between min-h-[100px]">
-                      <div className="flex items-end justify-center gap-2 flex-1 pt-2">
+                    <div className="px-2 py-2 flex flex-col justify-between min-h-[82px]">
+                      <div className="flex items-end justify-center gap-1.5 flex-wrap pt-1">
                         <span className="font-bold text-black shrink-0">ผู้อนุมัติการสั่งซื้อ</span>
                         <div className="flex flex-col items-center">
                           <div className="h-9 flex items-end justify-center">
@@ -656,21 +658,21 @@ export default function QuotationPaper({
                               <img
                                 src={activeRev.clientSignatureUrl}
                                 alt="Client Signature"
-                                className="h-8 max-w-[140px] object-contain"
+                                className="h-8 max-w-[115px] object-contain"
                               />
                             ) : null}
                           </div>
-                          <div className="w-[150px] border-b border-dashed border-black"></div>
+                          <div className="w-[100px] sm:w-[115px] border-b border-dashed border-black"></div>
                         </div>
                         {activeRev?.clientSignerName ? (
-                          <span className="text-[9.5px] text-black font-medium shrink-0">
+                          <span className="text-[9.5px] text-black font-medium">
                             ({activeRev.clientSignerName})
                           </span>
                         ) : null}
                       </div>
-                      <div className="flex items-center justify-center gap-1.5 text-[9.5px] text-black mt-3">
+                      <div className="flex items-center justify-center gap-1.5 text-[9.5px] text-black mt-2.5">
                         <span>วันที่</span>
-                        <span className="border-b border-dashed border-black px-3 font-mono min-w-[90px] text-center">
+                        <span className="border-b border-dashed border-black px-3 font-mono min-w-[85px] text-center">
                           {activeRev?.clientSignedDate
                             ? new Date(activeRev.clientSignedDate).toLocaleDateString('th-TH')
                             : '____ / ____ / ____'}
@@ -697,7 +699,7 @@ export default function QuotationPaper({
                       )}
                     </div>
                   )}
-                </>
+                </div>
               )}
             </div>
           </div>
