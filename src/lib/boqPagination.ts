@@ -355,10 +355,10 @@ export function paginateBoqRows(
   // Calibrated for A4 (297mm) with 10mm page margins
   // Continuation page: Header (~30) + Info (~28) + Thead (~15) + Continue bar (~7) + safety (~20) => ~176mm body
   const CONTINUATION_CAPACITY_MM = 176;
-  // Last page (or single page): Header + Info + Thead + Subtotal + Totals (4 rows) + Remarks + Signatures => ~104mm body
+  // Last page (or single page): Header + Info + Thead + Subtotal + Totals (4 rows) + Remarks + Signatures => ~114mm body
   const LAST_PAGE_CAPACITY_MM = Math.max(
     55,
-    104 - (hasDiscountRow ? 5.5 : 0) - extraPaymentLines * 4.5
+    114 - (hasDiscountRow ? 5.5 : 0) - extraPaymentLines * 4.5
   );
 
   const sumHeight = (list: PrintableBoqRow[]) =>
@@ -380,7 +380,7 @@ export function paginateBoqRows(
       {
         rows,
         isLastPage: true,
-        spacerHeightMm: Math.min(12, Math.max(4, Math.round(LAST_PAGE_CAPACITY_MM - totalHeight))),
+        spacerHeightMm: Math.max(4, Math.round(LAST_PAGE_CAPACITY_MM - totalHeight)),
       },
     ];
   }
@@ -515,7 +515,7 @@ export function paginateBoqRows(
     return {
       rows: pageRows,
       isLastPage: isLast,
-      spacerHeightMm: isLast ? Math.min(12, Math.max(4, remaining)) : Math.max(4, remaining),
+      spacerHeightMm: Math.max(4, remaining),
     };
   });
 }
