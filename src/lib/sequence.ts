@@ -70,7 +70,11 @@ export async function getNextAvailableDocumentNumber(
     docType === 'QUOTATION'
       ? companySettings?.quotationPrefix || 'CPE'
       : companySettings?.boqPrefix || companySettings?.quotationPrefix || 'CPE';
-  const prefix = rawPrefix.trim().replace(/-+$/, '') || 'CPE';
+  const cleanedPrefix = rawPrefix.trim().replace(/-+$/, '').toUpperCase();
+  const prefix =
+    !cleanedPrefix || cleanedPrefix === 'CP' || cleanedPrefix === 'TW'
+      ? 'CPE'
+      : rawPrefix.trim().replace(/-+$/, '');
   const prefixPattern = `${prefix}-${thaiYear2Digits}`;
 
   // Query all existing documents matching this prefix pattern

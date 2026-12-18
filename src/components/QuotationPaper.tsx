@@ -114,10 +114,7 @@ export default function QuotationPaper({
   const totalPages = boqPages.length + photoPages.length;
   const summaryRowSpan = 4;
 
-  const displayDocTitle =
-    document.documentType === 'BOQ'
-      ? 'ใบแสดงปริมาณงานและราคา / BOQ'
-      : 'ใบเสนอราคา / QUOTATION';
+  const displayDocTitle = 'ใบเสนอราคา / QUOTATION';
 
   const displayDocNo =
     activeRev?.revisionNumber > 0
@@ -202,14 +199,11 @@ export default function QuotationPaper({
 
         {/* Row 2: เรียน */}
         <div className="grid grid-cols-12 items-baseline">
-          <div className="col-span-7 flex items-baseline">
+          <div className="col-span-12 flex items-baseline">
             <span className="font-bold w-14 shrink-0">เรียน</span>
             <span className="font-semibold">
               {activeRev?.attnName || document.attnName || 'ผู้จัดการฝ่ายวิศวกรรม'}
             </span>
-          </div>
-          <div className="col-span-5 flex items-baseline justify-end gap-2 text-[9px] text-slate-600">
-            {totalPages > 1 ? <span>หน้า {pageNumber} / {totalPages}</span> : null}
           </div>
         </div>
 
@@ -385,7 +379,7 @@ export default function QuotationPaper({
               isBoldRow ? 'font-bold' : 'font-normal'
             }`}
           >
-            {row.description}
+            {row.description || '\u00A0'}
           </div>
           {row.specification && (
             <div className="text-black whitespace-pre-line pl-3 text-[9px] sm:text-[9.5px] font-normal">

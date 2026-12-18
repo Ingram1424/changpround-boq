@@ -90,14 +90,20 @@ function buildBoqItem(
  * compatible with the document API and PDF print renderer.
  */
 export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
-  const nonEmptyRows = rows.filter(
-    (r) =>
-      stripSubItemDash(r.description) !== '' ||
-      parseNum(r.materialPrice) > 0 ||
-      parseNum(r.laborPrice) > 0
-  );
+  const isRowNonEmpty = (r: ExcelBoqRow) =>
+    stripSubItemDash(r.description) !== '' ||
+    parseNum(r.materialPrice) > 0 ||
+    parseNum(r.laborPrice) > 0;
 
-  if (nonEmptyRows.length === 0) {
+  let lastNonEmptyIdx = -1;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (isRowNonEmpty(rows[i])) {
+      lastNonEmptyIdx = i;
+      break;
+    }
+  }
+
+  if (lastNonEmptyIdx === -1) {
     return [
       {
         itemCode: '1',
@@ -123,9 +129,20 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
     ];
   }
 
+  // Preserve intentional blank separator rows (e.g. blank rows after yellow subtotal rows)
+  const keptRows: ExcelBoqRow[] = [];
+  for (let i = 0; i <= lastNonEmptyIdx; i++) {
+    const r = rows[i];
+    if (isRowNonEmpty(r)) {
+      keptRows.push(r);
+    } else if (keptRows.length > 0 && r.rowType === 'item' && (r.description || '').trim() === '') {
+      keptRows.push(r);
+    }
+  }
+
   const groups: { catRow: ExcelBoqRow | null; subItems: ExcelBoqRow[] }[] = [];
 
-  for (const r of nonEmptyRows) {
+  for (const r of keptRows) {
     if (r.rowType === 'category') {
       groups.push({ catRow: r, subItems: [] });
     } else {
