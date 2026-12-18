@@ -789,12 +789,12 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
 
   return (
     <div
-      className={`bg-white overflow-hidden select-none ${
+      className={`bg-white overflow-x-clip select-none ${
         embedded ? 'border-t border-slate-300' : 'rounded-xl border border-slate-300 shadow-sm'
       }`}
     >
-      {/* Excel Ribbon / Quick Action Toolbar */}
-      <div className="bg-[#f3f6f4] border-b border-slate-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+      {/* Excel Ribbon / Quick Action Toolbar (Sticky on scroll) */}
+      <div className="sticky top-0 z-20 bg-[#f3f6f4] border-b border-slate-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xs">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -941,16 +941,16 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
       <div className={`overflow-x-auto always-scrollbar ${isDragging ? 'select-none' : ''}`}>
         <table className="w-full border-collapse text-xs table-fixed min-w-[960px]">
           <colgroup>
-            <col className="w-9" />
+            <col className="w-8" />
+            <col className="w-12" />
+            <col className="w-[480px]" />
             <col className="w-14" />
-            <col className="w-[340px]" />
             <col className="w-16" />
             <col className="w-20" />
+            <col className="w-20" />
+            <col className="w-20" />
+            <col className="w-20" />
             <col className="w-24" />
-            <col className="w-24" />
-            <col className="w-24" />
-            <col className="w-24" />
-            <col className="w-28" />
           </colgroup>
           <thead>
             {/* Excel Column Letters A - I */}
@@ -1079,7 +1079,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                   }}
                   className={`border-b border-slate-200 ${
                     isYellow
-                      ? 'bg-[#fff2cc] font-bold'
+                      ? 'bg-[#ffe599] font-bold'
                       : isCat
                         ? 'bg-slate-50/70'
                         : 'bg-white'
@@ -1251,7 +1251,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                     onMouseDown={(e) => handleCellMouseDown(e, rIdx, 5, true)}
                     onMouseEnter={() => handleCellMouseEnter(rIdx, 5)}
                     style={cellSelectionStyle(5)}
-                    className={`border-r border-slate-200 p-0 ${isYellow ? 'bg-[#fff2cc]' : 'bg-emerald-50/25'} cursor-cell ${cellRing(
+                    className={`border-r border-slate-200 p-0 ${isYellow ? 'bg-[#ffe599]' : 'bg-emerald-50/25'} cursor-cell ${cellRing(
                       5
                     )}`}
                   >
@@ -1313,7 +1313,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                     onMouseDown={(e) => handleCellMouseDown(e, rIdx, 7, true)}
                     onMouseEnter={() => handleCellMouseEnter(rIdx, 7)}
                     style={cellSelectionStyle(7)}
-                    className={`border-r border-slate-200 p-0 ${isYellow ? 'bg-[#fff2cc]' : 'bg-emerald-50/25'} cursor-cell ${cellRing(
+                    className={`border-r border-slate-200 p-0 ${isYellow ? 'bg-[#ffe599]' : 'bg-emerald-50/25'} cursor-cell ${cellRing(
                       7
                     )}`}
                   >
@@ -1335,7 +1335,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                     onMouseDown={(e) => handleCellMouseDown(e, rIdx, 8, true)}
                     onMouseEnter={() => handleCellMouseEnter(rIdx, 8)}
                     style={cellSelectionStyle(8)}
-                    className={`p-0 ${isYellow ? 'bg-[#fff2cc]' : 'bg-slate-50/60'} cursor-cell ${cellRing(8)}`}
+                    className={`p-0 ${isYellow ? 'bg-[#ffe599]' : 'bg-slate-50/60'} cursor-cell ${cellRing(8)}`}
                   >
                     <input
                       ref={(el) => {

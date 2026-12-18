@@ -23,7 +23,7 @@ const BLUE_SUBTOTAL_STYLE: React.CSSProperties = {
 };
 
 const YELLOW_SUBTOTAL_STYLE: React.CSSProperties = {
-  backgroundColor: '#fff2cc',
+  backgroundColor: '#ffe599',
   WebkitPrintColorAdjust: 'exact',
   printColorAdjust: 'exact',
 };
@@ -246,35 +246,35 @@ export default function QuotationPaper({
   const renderTableHeader = () => (
     <thead>
       <tr className="bg-white text-black font-bold text-center border-b border-black text-[9.5px] sm:text-[10px]">
-        <th className="border border-black p-1 w-8 sm:w-9 align-middle">
+        <th className="border border-black p-1 w-7 sm:w-8 align-middle">
           ลำดับ
         </th>
         <th className="border border-black p-1 text-center align-middle">
           รายการ / รายละเอียด
         </th>
-        <th className="border border-black p-1 w-10 sm:w-12 text-center align-middle">
+        <th className="border border-black p-1 w-9 sm:w-10 text-center align-middle">
           จำนวน
         </th>
-        <th className="border border-black p-1 w-9 sm:w-10 text-center align-middle">
+        <th className="border border-black p-1 w-8 sm:w-9 text-center align-middle">
           หน่วย
         </th>
-        <th className="border border-black p-1 w-12 sm:w-14 text-center align-middle leading-tight">
+        <th className="border border-black p-1 w-11 sm:w-12 text-center align-middle leading-tight">
           <div>ค่าวัสดุ</div>
-          <div className="text-[8.5px] font-semibold">ราคา/หน่วย</div>
+          <div className="text-[8px] font-semibold">ราคา/หน่วย</div>
         </th>
-        <th className="border border-black p-1 w-12 sm:w-14 text-center align-middle leading-tight">
+        <th className="border border-black p-1 w-11 sm:w-12 text-center align-middle leading-tight">
           <div>รวมค่าวัสดุ</div>
-          <div className="text-[8.5px] font-semibold">จำนวนเงิน</div>
+          <div className="text-[8px] font-semibold">จำนวนเงิน</div>
         </th>
-        <th className="border border-black p-1 w-12 sm:w-14 text-center align-middle leading-tight">
+        <th className="border border-black p-1 w-11 sm:w-12 text-center align-middle leading-tight">
           <div>ค่าแรง</div>
-          <div className="text-[8.5px] font-semibold">ราคา/หน่วย</div>
+          <div className="text-[8px] font-semibold">ราคา/หน่วย</div>
         </th>
-        <th className="border border-black p-1 w-12 sm:w-14 text-center align-middle leading-tight">
+        <th className="border border-black p-1 w-11 sm:w-12 text-center align-middle leading-tight">
           <div>รวมค่าแรง</div>
-          <div className="text-[8.5px] font-semibold">จำนวนเงิน</div>
+          <div className="text-[8px] font-semibold">จำนวนเงิน</div>
         </th>
-        <th className="border border-black p-1 w-14 sm:w-16 text-center align-middle">
+        <th className="border border-black p-1 w-12 sm:w-14 text-center align-middle">
           ราคารวม
         </th>
       </tr>
@@ -291,7 +291,7 @@ export default function QuotationPaper({
       row.laborAmount > 0 ||
       row.rowTotal > 0;
     const rowStyle = isYellow ? YELLOW_SUBTOTAL_STYLE : undefined;
-    const rowBgClass = isYellow ? 'bg-[#fff2cc] font-bold border-y border-black' : '';
+    const rowBgClass = isYellow ? 'bg-[#ffe599] font-bold border-y border-black' : '';
 
     if (row.type === 'single') {
       return (
