@@ -439,14 +439,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
   };
 
   const updateRowField = (rowIndex: number, key: keyof ExcelBoqRow, value: any) => {
-    let sanitizedValue = value;
-    if (key === 'quantity' || key === 'materialPrice' || key === 'laborPrice') {
-      if (typeof sanitizedValue === 'string') {
-        sanitizedValue = sanitizedValue.replace(/-/g, '');
-      } else if (typeof sanitizedValue === 'number') {
-        sanitizedValue = Math.max(0, sanitizedValue);
-      }
-    }
+    const sanitizedValue = value;
     const next = [...rows];
     const updatedRow: ExcelBoqRow = { ...next[rowIndex], [key]: sanitizedValue };
     // When user types a number into an empty '- ' item's itemCode, remove the stray '- ' prefix
@@ -1231,16 +1224,21 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                           ? row.materialPrice
                           : comp.mp > 0
                           ? formatMoney(comp.mp)
-                          : ''
+                          : row.materialPrice
                       }
                       onFocus={() => {
                         handleCellFocus(rIdx, 4);
                         setFocusedNumericCell(`${rIdx}-4`);
                       }}
                       onBlur={() => setFocusedNumericCell(null)}
-                      onChange={(e) =>
-                        updateRowField(rIdx, 'materialPrice', e.target.value.replace(/,/g, ''))
-                      }
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        updateRowField(
+                          rIdx,
+                          'materialPrice',
+                          /^[\d,.\s]+$/.test(raw) ? raw.replace(/,/g, '') : raw
+                        );
+                      }}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 4)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 4)}
                       placeholder=""
@@ -1288,16 +1286,21 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                           ? row.laborPrice
                           : comp.lp > 0
                           ? formatMoney(comp.lp)
-                          : ''
+                          : row.laborPrice
                       }
                       onFocus={() => {
                         handleCellFocus(rIdx, 6);
                         setFocusedNumericCell(`${rIdx}-6`);
                       }}
                       onBlur={() => setFocusedNumericCell(null)}
-                      onChange={(e) =>
-                        updateRowField(rIdx, 'laborPrice', e.target.value.replace(/,/g, ''))
-                      }
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        updateRowField(
+                          rIdx,
+                          'laborPrice',
+                          /^[\d,.\s]+$/.test(raw) ? raw.replace(/,/g, '') : raw
+                        );
+                      }}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 6)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 6)}
                       placeholder=""
