@@ -333,93 +333,127 @@ export function paginateBoqRows(
     ];
   }
 
-  // Multi-page packing
-  const rawPages: PrintableBoqRow[][] = [];
-  let current: PrintableBoqRow[] = [];
+  // Group rows into atomic sections (each category/numbered-heading + its sub-items + yellow subtotal)
+  // so a heading and its items stay on the same page; if it doesn't fit, move the whole group to the next page.
+  const groups: PrintableBoqRow[][] = [];
+  let pendingBareCategory: PrintableBoqRow | null = null;
+
+  for (const row of rows) {
+    const isNumberedHeading =
+      row.type === 'category' || row.type === 'single' || Boolean((row.itemCode || '').trim());
+
+    if (row.type === 'category' && groups.length === 0 && !pendingBareCategory) {
+      pendingBareCategory = row;
+      continue;
+    }
+
+    if (row.type === 'category') {
+      if (pendingBareCategory) {
+        groups.push([pendingBareCategory]);
+      }
+      pendingBareCategory = row;
+    } else if (isNumberedHeading) {
+      if (pendingBareCategory) {
+        groups.push([pendingBareCategory, row]);
+        pendingBareCategory = null;
+      } else {
+        groups.push([row]);
+      }
+    } else {
+      if (pendingBareCategory) {
+        groups.push([pendingBareCategory, row]);
+        pendingBareCategory = null;
+      } else if (groups.length === 0) {
+        groups.push([row]);
+      } else {
+        groups[groups.length - 1].push(row);
+      }
+    }
+  }
+  if (pendingBareCategory) {
+    groups.push([pendingBareCategory]);
+  }
+
+  // Multi-page packing by whole groups
+  const rawPageGroups: PrintableBoqRow[][][] = [];
+  let currentGroups: PrintableBoqRow[][] = [];
   let currentHeight = 0;
 
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
+  for (const grp of groups) {
+    const grpHeight = sumHeight(grp);
 
-    // If adding this row exceeds continuation capacity, close current page
-    if (current.length > 0 && currentHeight + row.heightMm > CONTINUATION_CAPACITY_MM) {
-      // Orphan-heading protection: don't leave a category heading dangling alone at the bottom
-      if (current[current.length - 1].type === 'category' && current.length > 1) {
-        const orphan = current.pop()!;
-        rawPages.push(current);
-        current = [orphan, row];
-        currentHeight = orphan.heightMm + row.heightMm;
-      } else {
-        rawPages.push(current);
-        current = [row];
-        currentHeight = row.heightMm;
+    if (currentGroups.length > 0 && currentHeight + grpHeight > CONTINUATION_CAPACITY_MM) {
+      rawPageGroups.push(currentGroups);
+      currentGroups = [];
+      currentHeight = 0;
+    }
+
+    // If a single group by itself exceeds CONTINUATION_CAPACITY_MM, split only that oversized group
+    if (grpHeight > CONTINUATION_CAPACITY_MM && currentGroups.length === 0) {
+      let chunk: PrintableBoqRow[] = [];
+      let chunkH = 0;
+      for (const r of grp) {
+        if (chunk.length > 0 && chunkH + r.heightMm > CONTINUATION_CAPACITY_MM) {
+          rawPageGroups.push([chunk]);
+          chunk = [r];
+          chunkH = r.heightMm;
+        } else {
+          chunk.push(r);
+          chunkH += r.heightMm;
+        }
+      }
+      if (chunk.length > 0) {
+        currentGroups = [chunk];
+        currentHeight = chunkH;
       }
     } else {
-      current.push(row);
-      currentHeight += row.heightMm;
+      currentGroups.push(grp);
+      currentHeight += grpHeight;
     }
   }
 
-  if (current.length > 0) {
-    rawPages.push(current);
+  if (currentGroups.length > 0) {
+    rawPageGroups.push(currentGroups);
   }
 
-  // Ensure the final page has room for Subtotal + Totals + Signatures
-  const lastIdx = rawPages.length - 1;
-  const lastPageRows = rawPages[lastIdx];
-  const lastHeight = sumHeight(lastPageRows);
+  // Ensure the final page has room for Subtotal + Totals + Signatures, moving whole groups if needed
+  const lastIdx = rawPageGroups.length - 1;
+  const lastGroups = rawPageGroups[lastIdx];
+  const lastHeight = lastGroups.reduce((acc, g) => acc + sumHeight(g), 0);
 
   if (lastHeight > LAST_PAGE_CAPACITY_MM) {
-    // Move trailing rows onto a new final page so the totals & signatures stay paired with items
-    const movedToFinal: PrintableBoqRow[] = [];
-    let remaining = [...lastPageRows];
+    const movedGroups: PrintableBoqRow[][] = [];
+    const remainingGroups = [...lastGroups];
 
-    while (remaining.length > 1 && sumHeight(remaining) > CONTINUATION_CAPACITY_MM - 18) {
-      const popped = remaining.pop()!;
-      movedToFinal.unshift(popped);
-    }
-
-    // If nothing moved yet (because remaining fit in continuation capacity, just not last-page capacity),
-    // move trailing items while keeping final page <= LAST_PAGE_CAPACITY_MM
-    if (movedToFinal.length === 0) {
-      while (remaining.length > 1) {
-        const candidate = remaining[remaining.length - 1];
-        if (sumHeight(movedToFinal) + candidate.heightMm > LAST_PAGE_CAPACITY_MM) {
-          break;
-        }
-        movedToFinal.unshift(remaining.pop()!);
-        // If we pulled the last item under a category heading, bring the heading too if it fits
-        if (
-          remaining.length > 1 &&
-          remaining[remaining.length - 1].type === 'category' &&
-          sumHeight(movedToFinal) + remaining[remaining.length - 1].heightMm <= LAST_PAGE_CAPACITY_MM
-        ) {
-          movedToFinal.unshift(remaining.pop()!);
-        }
-        // Stop once we have a clean set of rows on the final page (at least 2 items or ~35mm)
-        if (movedToFinal.length >= 2 && sumHeight(movedToFinal) >= 24) {
+    while (remainingGroups.length > 1) {
+      const candidate = remainingGroups[remainingGroups.length - 1];
+      const movedH = movedGroups.reduce((acc, g) => acc + sumHeight(g), 0);
+      if (movedH + sumHeight(candidate) > LAST_PAGE_CAPACITY_MM && movedGroups.length > 0) {
+        break;
+      }
+      if (movedH + sumHeight(candidate) > LAST_PAGE_CAPACITY_MM) {
+        break;
+      }
+      movedGroups.unshift(remainingGroups.pop()!);
+      const remH = remainingGroups.reduce((acc, g) => acc + sumHeight(g), 0);
+      if (remH <= CONTINUATION_CAPACITY_MM - 12 && movedGroups.length >= 1) {
+        // Keep moving if remaining still fits comfortably and moved page still has room
+        if (movedGroups.reduce((acc, g) => acc + sumHeight(g), 0) >= 20) {
           break;
         }
       }
-    } else {
-      // Prevent orphan heading at the end of remaining
-      if (
-        remaining.length > 1 &&
-        remaining[remaining.length - 1].type === 'category' &&
-        sumHeight(movedToFinal) + remaining[remaining.length - 1].heightMm <= LAST_PAGE_CAPACITY_MM
-      ) {
-        movedToFinal.unshift(remaining.pop()!);
-      }
     }
 
-    if (movedToFinal.length > 0 && sumHeight(movedToFinal) <= LAST_PAGE_CAPACITY_MM) {
-      rawPages[lastIdx] = remaining;
-      rawPages.push(movedToFinal);
+    const movedTotalH = movedGroups.reduce((acc, g) => acc + sumHeight(g), 0);
+    if (movedGroups.length > 0 && movedTotalH <= LAST_PAGE_CAPACITY_MM) {
+      rawPageGroups[lastIdx] = remainingGroups;
+      rawPageGroups.push(movedGroups);
     } else {
-      // Fallback: place summary/signatures cleanly on its own final sheet
-      rawPages.push([]);
+      rawPageGroups.push([]);
     }
   }
+
+  const rawPages: PrintableBoqRow[][] = rawPageGroups.map((pg) => pg.flat());
 
   return rawPages.map((pageRows, idx) => {
     const isLast = idx === rawPages.length - 1;
