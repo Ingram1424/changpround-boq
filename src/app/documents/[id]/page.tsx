@@ -828,18 +828,6 @@ export default function DocumentDetailPage() {
                     <Camera className="w-4 h-4 text-blue-600" />
                     <span>ภาพถ่ายหน้างาน / อุปกรณ์ ({parseSitePhotos(activeRev?.sitePhotoUrl).length} รูป)</span>
                   </div>
-                  <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition">
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>+ เพิ่มรูป</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      disabled={uploadingPhoto}
-                      onChange={handlePhotoUpload}
-                      className="hidden"
-                    />
-                  </label>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {parseSitePhotos(activeRev?.sitePhotoUrl).map((photoUrl: string, pIdx: number) => (
@@ -849,14 +837,6 @@ export default function DocumentDetailPage() {
                         alt={`รูปภาพ ${pIdx + 1}`}
                         className="w-full h-24 object-contain rounded"
                       />
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveSpecificPhoto(pIdx)}
-                        className="absolute top-2 right-2 p-1 bg-white/90 hover:bg-rose-600 hover:text-white rounded text-rose-600 shadow-xs transition"
-                        title="ลบรูปนี้"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
                     </div>
                   ))}
                 </div>
@@ -892,87 +872,6 @@ export default function DocumentDetailPage() {
                   activeRev={activeRev}
                   company={settings}
                 />
-
-                {/* Subtle Attachment & Photo Management Bar at Bottom */}
-                <div className="max-w-[210mm] mx-auto w-full flex flex-wrap items-center justify-between gap-3 p-3.5 bg-white rounded-xl border border-slate-200 text-xs shadow-xs">
-                  <div className="flex items-center gap-2 text-slate-600">
-                    <Paperclip className="w-4 h-4 text-blue-600" />
-                    <span className="font-semibold text-slate-800">เอกสารแนบอ้างอิง:</span>
-                    <span>
-                      {activeRev?.attachmentName ? (
-                        <strong className="text-slate-900">{activeRev.attachmentName}</strong>
-                      ) : (
-                        'ยังไม่มีไฟล์แนบเพิ่มเติมใน Revision นี้ (Optional)'
-                      )}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition">
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>{uploadingAttachment ? 'กำลังอัปโหลด...' : '+ แนบไฟล์ต้นฉบับ/สัญญาเดิม'}</span>
-                      <input
-                        type="file"
-                        accept=".pdf,.xlsx,.xls,.csv,.doc,.docx,.png,.jpg,.jpeg,.webp"
-                        disabled={uploadingAttachment}
-                        onChange={handleAttachmentUpload}
-                        className="hidden"
-                      />
-                    </label>
-                    {activeRev?.attachmentUrl && (
-                      <button
-                        type="button"
-                        onClick={handleRemoveAttachment}
-                        className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition"
-                        title="ลบไฟล์แนบ"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Attached Photo Section (If photos exist, allow managing/adding) */}
-                {parseSitePhotos(activeRev?.sitePhotoUrl).length > 0 && (
-                  <div className="max-w-[210mm] mx-auto w-full bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                      <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                        <Camera className="w-4 h-4 text-blue-600" />
-                        <span>ภาพถ่ายหน้างาน / อุปกรณ์ ({parseSitePhotos(activeRev?.sitePhotoUrl).length} รูป)</span>
-                      </div>
-                      <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition">
-                        <Upload className="w-3 h-3" />
-                        <span>+ เพิ่มรูป</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          multiple
-                          disabled={uploadingPhoto}
-                          onChange={handlePhotoUpload}
-                          className="hidden"
-                        />
-                      </label>
-                    </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      {parseSitePhotos(activeRev?.sitePhotoUrl).map((photoUrl: string, pIdx: number) => (
-                        <div key={pIdx} className="relative group bg-slate-50 p-1.5 rounded-lg border border-slate-200">
-                          <img
-                            src={photoUrl}
-                            alt={`รูปภาพ ${pIdx + 1}`}
-                            className="w-full h-24 object-contain rounded"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveSpecificPhoto(pIdx)}
-                            className="absolute top-2 right-2 p-1 bg-white/90 hover:bg-rose-600 hover:text-white rounded text-rose-600 shadow-xs transition"
-                            title="ลบรูปนี้"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
           </div>
         )}
 
