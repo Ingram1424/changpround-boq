@@ -44,9 +44,13 @@ export function stripSubItemDash(text: string): string {
   return (text || '').replace(/^[\s\-•]+/, '').trim();
 }
 
-export function isSubtotalDescription(text: string): boolean {
-  const cleaned = (text || '').replace(/^[\s\-•]+/, '').trim();
-  return cleaned.startsWith('รวม');
+export function isSubtotalDescription(text: string, itemCode?: string | null): boolean {
+  const trimmed = (text || '').trim();
+  if (!trimmed) return false;
+  const cleaned = trimmed.replace(/^[\s\-•]+/, '').trim();
+  if (cleaned.startsWith('รวม')) return true;
+  if (!(itemCode || '').trim() && !/^\s*[-•]/.test(trimmed)) return true;
+  return false;
 }
 
 function buildBoqItem(
@@ -56,7 +60,8 @@ function buildBoqItem(
   defaultQty = 0,
   itemCode?: string
 ): MappedBoqItem {
-  const isSubtotal = isSubtotalDescription(description);
+  const resolvedCode = itemCode !== undefined ? itemCode : (row.itemCode ?? '').trim();
+  const isSubtotal = isSubtotalDescription(description, resolvedCode);
   const q = isSubtotal ? 0 : row.quantity.trim() !== '' ? parseNum(row.quantity) : defaultQty;
   const m = isSubtotal ? 0 : parseNum(row.materialPrice);
   const l = isSubtotal ? 0 : parseNum(row.laborPrice);
@@ -158,11 +163,11 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
 
     g.subItems.forEach((sub) => {
       const subCode = (sub.itemCode ?? '').trim();
-      const isSubSum = isSubtotalDescription(sub.description);
+      const isSubSum = isSubtotalDescription(sub.description, subCode);
       const formattedDesc =
         subCode || isSubSum
           ? stripSubItemDash(sub.description) || sub.description.trim()
-          : formatSubItemWithDash(sub.description) || sub.description.trim();
+          : sub.description.trim();
       items.push(buildBoqItem(items.length + 1, formattedDesc, sub, 0, subCode));
     });
 
@@ -256,9 +261,9 @@ export function categoriesToExcelRows(
           rowType: 'item',
           itemCode: subCode,
           description:
-            subCode || isSubtotalDescription(fullDesc)
+            subCode || isSubtotalDescription(fullDesc, subCode)
               ? stripSubItemDash(fullDesc) || fullDesc
-              : formatSubItemWithDash(fullDesc),
+              : fullDesc,
           unit: it.unit || '',
           quantity: it.quantity ? String(it.quantity) : '',
           materialPrice: it.materialPrice ? String(it.materialPrice) : '',

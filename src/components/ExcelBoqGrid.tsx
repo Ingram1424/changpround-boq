@@ -73,6 +73,21 @@ function isSubtotalDesc(text: string): boolean {
   return cleaned.startsWith('รวม');
 }
 
+function isYellowSummaryRow(
+  rowType: 'category' | 'item',
+  itemCode: string | undefined,
+  description: string
+): boolean {
+  const trimmed = (description || '').trim();
+  if (!trimmed) return false;
+  if (isSubtotalDesc(trimmed)) return true;
+  // Item row with no itemCode where the user removed the leading "-"
+  if (rowType === 'item' && !(itemCode || '').trim() && !/^\s*[-•]/.test(trimmed)) {
+    return true;
+  }
+  return false;
+}
+
 export function createEmptyExcelRow(
   rowType: 'category' | 'item' = 'item',
   itemCode?: string
@@ -82,7 +97,7 @@ export function createEmptyExcelRow(
     id: `row_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     rowType,
     itemCode: resolvedCode,
-    description: '',
+    description: rowType === 'item' && !resolvedCode ? '- ' : '',
     unit: '',
     quantity: '',
     materialPrice: '',
@@ -137,7 +152,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
           : r.rowType === 'category'
             ? String(++fallbackCatCounter)
             : '';
-      const isSubtotal = isSubtotalDesc(r.description);
+      const isSubtotal = isYellowSummaryRow(r.rowType, itemNo, r.description);
 
       if (isSubtotal) {
         const res = {
@@ -1134,20 +1149,6 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       rows={Math.max(1, (row.description || '').split('\n').length)}
                       value={row.description}
                       onFocus={() => handleCellFocus(rIdx, 1)}
-                      onBlur={() => {
-                        if (row.rowType !== 'item') return;
-                        if (comp.itemNo.trim()) return;
-                        const trimmed = (row.description || '').trim();
-                        if (!trimmed || trimmed === '-') {
-                          if (row.description !== '') updateRowField(rIdx, 'description', '');
-                        } else if (!isSubtotalDesc(trimmed)) {
-                          const cleaned = trimmed.replace(/^[\s\-•]+/, '').trim();
-                          if (cleaned) {
-                            const normalized = `- ${cleaned}`;
-                            if (row.description !== normalized) updateRowField(rIdx, 'description', normalized);
-                          }
-                        }
-                      }}
                       onChange={(e) => updateRowField(rIdx, 'description', e.target.value)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 1)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 1)}

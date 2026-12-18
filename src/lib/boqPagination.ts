@@ -189,7 +189,13 @@ export function flattenBoqCategories(categories: any[]): {
     items.forEach((it: any, iIdx: number) => {
       const subItemCode = (it.itemCode || '').trim();
       const rawDesc = (it.description || '').trim();
-      const isSubSum = isSubtotalDesc(rawDesc);
+      const isSelfSub =
+        !subItemCode &&
+        (rawDesc === (cat.name || '').trim() ||
+          formatDescriptionTitle(rawDesc) === formatDescriptionTitle(cat.name || ''));
+      const isSubSum =
+        isSubtotalDesc(rawDesc) ||
+        (!subItemCode && !isSelfSub && rawDesc !== '' && !/^\s*[-•]/.test(rawDesc));
 
       if (isSubSum) {
         const displayDesc = rawDesc.replace(/^[\s\-•]+/, '').trim();
@@ -240,10 +246,6 @@ export function flattenBoqCategories(categories: any[]): {
       secLab += lAmt;
       secTotal += rowTotal;
 
-      const isSelfSub =
-        !subItemCode &&
-        (rawDesc === (cat.name || '').trim() ||
-          formatDescriptionTitle(rawDesc) === formatDescriptionTitle(cat.name || ''));
       const cleanedDesc = rawDesc.replace(/^[\s\-•]+/, '').trim();
       const displayDesc = isSelfSub
         ? rawDesc
