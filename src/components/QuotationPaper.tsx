@@ -313,13 +313,13 @@ export default function QuotationPaper({
           </td>
           <td className="border-r border-b border-black p-1 text-center font-medium">{row.unit || ''}</td>
           <td className="border-r border-b border-black p-1 text-right font-mono">
-            {row.materialPrice > 0 ? row.materialPrice.toLocaleString('th-TH') : hasNumbers ? '-' : ''}
+            {row.materialPrice > 0 ? row.materialPrice.toLocaleString('th-TH') : !isYellow && hasNumbers ? '-' : ''}
           </td>
           <td className="border-r border-b border-black p-1 text-right font-mono">
             {row.materialAmount > 0 ? row.materialAmount.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
           </td>
           <td className="border-r border-b border-black p-1 text-right font-mono">
-            {row.laborPrice > 0 ? row.laborPrice.toLocaleString('th-TH') : hasNumbers ? '-' : ''}
+            {row.laborPrice > 0 ? row.laborPrice.toLocaleString('th-TH') : !isYellow && hasNumbers ? '-' : ''}
           </td>
           <td className="border-r border-b border-black p-1 text-right font-mono">
             {row.laborAmount > 0 ? row.laborAmount.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
@@ -392,13 +392,13 @@ export default function QuotationPaper({
         </td>
         <td className="border-r border-b border-black p-1 text-center font-medium">{row.unit || ''}</td>
         <td className="border-r border-b border-black p-1 text-right font-mono">
-          {row.materialPrice > 0 ? row.materialPrice.toLocaleString('th-TH') : hasNumbers ? '-' : ''}
+          {row.materialPrice > 0 ? row.materialPrice.toLocaleString('th-TH') : !isYellow && hasNumbers ? '-' : ''}
         </td>
         <td className="border-r border-b border-black p-1 text-right font-mono">
           {row.materialAmount > 0 ? row.materialAmount.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
         </td>
         <td className="border-r border-b border-black p-1 text-right font-mono">
-          {row.laborPrice > 0 ? row.laborPrice.toLocaleString('th-TH') : hasNumbers ? '-' : ''}
+          {row.laborPrice > 0 ? row.laborPrice.toLocaleString('th-TH') : !isYellow && hasNumbers ? '-' : ''}
         </td>
         <td className="border-r border-b border-black p-1 text-right font-mono">
           {row.laborAmount > 0 ? row.laborAmount.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
