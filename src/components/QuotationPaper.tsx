@@ -112,7 +112,7 @@ export default function QuotationPaper({
   });
 
   const totalPages = boqPages.length + photoPages.length;
-  const summaryRowSpan = 5;
+  const summaryRowSpan = 4;
 
   const displayDocTitle =
     document.documentType === 'BOQ'
@@ -450,48 +450,23 @@ export default function QuotationPaper({
                     <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
                   </tr>
 
-                  {/* Final BOQ page: Subtotal + Customer Totals (NO overhead row) */}
+                  {/* Final BOQ page: Material/Labour/Total row + 4 Financial Summary Rows */}
                   {pageSlice.isLastPage && (
                     <>
-                      <tr
-                        className="bg-[#b4c6e7] font-bold text-center border-t border-b border-black text-[9.5px] sm:text-[10px]"
-                        style={BLUE_SUBTOTAL_STYLE}
-                      >
-                        <td
-                          colSpan={4}
-                          className="border-x border-black p-1 text-center font-bold"
-                          style={BLUE_SUBTOTAL_STYLE}
-                        >
-                          สรุปหมวดค่าแรงงานและอุปกรณ์
-                        </td>
-                        <td
-                          className="border-r border-black p-1 font-mono text-center"
-                          style={BLUE_SUBTOTAL_STYLE}
-                        >
-                          -
-                        </td>
-                        <td
-                          className="border-r border-black p-1 text-right font-mono font-bold"
-                          style={BLUE_SUBTOTAL_STYLE}
-                        >
+                      <tr className="bg-white font-bold border-t border-b border-black text-[9.5px] sm:text-[10px]">
+                        <td className="border-x border-black p-1"></td>
+                        <td className="border-r border-black p-1"></td>
+                        <td className="border-r border-black p-1"></td>
+                        <td className="border-r border-black p-1"></td>
+                        <td className="border-r border-black p-1"></td>
+                        <td className="border-r border-black p-1 text-right font-mono font-bold">
                           {totalMaterial > 0 ? totalMaterial.toLocaleString('th-TH') : '-'}
                         </td>
-                        <td
-                          className="border-r border-black p-1 font-mono text-center"
-                          style={BLUE_SUBTOTAL_STYLE}
-                        >
-                          -
-                        </td>
-                        <td
-                          className="border-r border-black p-1 text-right font-mono font-bold"
-                          style={BLUE_SUBTOTAL_STYLE}
-                        >
+                        <td className="border-r border-black p-1"></td>
+                        <td className="border-r border-black p-1 text-right font-mono font-bold">
                           {totalLabour > 0 ? totalLabour.toLocaleString('th-TH') : '-'}
                         </td>
-                        <td
-                          className="border-r border-black p-1 text-right font-mono font-bold"
-                          style={BLUE_SUBTOTAL_STYLE}
-                        >
+                        <td className="border-r border-black p-1 text-right font-mono font-bold">
                           {subtotal.toLocaleString('th-TH')}
                         </td>
                       </tr>
@@ -506,23 +481,11 @@ export default function QuotationPaper({
 
                         <td
                           colSpan={4}
-                          className="border-l border-r border-b border-black p-1 pl-2 text-left font-semibold text-[9.5px] sm:text-[10px]"
-                        >
-                          ค่าใช้จ่ายทั้งหมด
-                        </td>
-                        <td className="border-r border-b border-black p-1 text-right font-mono font-semibold text-[9.5px] sm:text-[10px]">
-                          {subtotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                        </td>
-                      </tr>
-
-                      <tr>
-                        <td
-                          colSpan={4}
-                          className="border-l border-r border-b border-black p-1 pl-2 text-left font-semibold text-[9.5px] sm:text-[10px]"
+                          className="border-l border-r border-b border-black p-1 pl-2 text-left font-bold text-[9.5px] sm:text-[10px]"
                         >
                           ค่าดำเนินการและผลกำไร
                         </td>
-                        <td className="border-r border-b border-black p-1 text-right font-mono font-semibold text-[9.5px] sm:text-[10px]">
+                        <td className="border-r border-b border-black p-1 text-right font-mono font-bold text-[9.5px] sm:text-[10px]">
                           {overheadAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                         </td>
                       </tr>
@@ -530,11 +493,11 @@ export default function QuotationPaper({
                       <tr>
                         <td
                           colSpan={4}
-                          className="border-l border-r border-b border-black p-1 pl-2 text-left font-semibold text-[9.5px] sm:text-[10px]"
+                          className="border-l border-r border-b border-black p-1 pl-2 text-left font-bold text-[9.5px] sm:text-[10px]"
                         >
-                          ราคารวมทั้งหมด
+                          รวมเป็นเงิน (Subtotal)
                         </td>
-                        <td className="border-r border-b border-black p-1 text-right font-mono font-semibold text-[9.5px] sm:text-[10px]">
+                        <td className="border-r border-b border-black p-1 text-right font-mono font-bold text-[9.5px] sm:text-[10px]">
                           {totalBeforeVat.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                         </td>
                       </tr>
@@ -542,11 +505,11 @@ export default function QuotationPaper({
                       <tr>
                         <td
                           colSpan={4}
-                          className="border-l border-r border-b border-black p-1 pl-2 text-left font-semibold text-[9.5px] sm:text-[10px]"
+                          className="border-l border-r border-b border-black p-1 pl-2 text-left font-bold text-[9.5px] sm:text-[10px]"
                         >
-                          ภาษีมูลค่าเพิ่ม {vatRate}%
+                          ภาษีมูลค่าเพิ่ม (VAT {vatRate}%)
                         </td>
-                        <td className="border-r border-b border-black p-1 text-right font-mono font-semibold text-[9.5px] sm:text-[10px]">
+                        <td className="border-r border-b border-black p-1 text-right font-mono font-bold text-[9.5px] sm:text-[10px]">
                           {vatAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                         </td>
                       </tr>
@@ -556,9 +519,9 @@ export default function QuotationPaper({
                           colSpan={4}
                           className="border-l border-r border-b border-black p-1 pl-2 text-left font-bold text-[9.5px] sm:text-[10px]"
                         >
-                          รวมยอดเงินทั้งหมด
+                          จำนวนเงินรวมทั้งสิ้น (Grand Total)
                         </td>
-                        <td className="border-r border-b border-black p-1 text-right font-mono font-bold text-[10.5px] sm:text-[11px] underline">
+                        <td className="border-r border-b border-black p-1 text-right font-mono font-bold text-[10px] sm:text-[10.5px]">
                           {grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                         </td>
                       </tr>
@@ -607,27 +570,27 @@ export default function QuotationPaper({
                   </div>
 
                   {/* 2 Signature Boxes outside the table */}
-                  <div className="grid grid-cols-2 gap-4 text-center pt-1">
+                  <div className="grid grid-cols-2 gap-3 text-center pt-1">
                     {/* Left: ผู้มีอำนาจลงนาม */}
-                    <div className="px-2 py-2 flex flex-col justify-between min-h-[82px]">
-                      <div className="flex items-end justify-center gap-1.5 flex-wrap pt-1">
-                        <span className="font-bold text-black shrink-0">ผู้มีอำนาจลงนาม</span>
-                        <div className="flex flex-col items-center">
+                    <div className="px-1 py-1.5 flex flex-col justify-between min-h-[78px]">
+                      <div className="flex items-end justify-center gap-1.5 flex-nowrap pt-1">
+                        <span className="font-bold text-black shrink-0 whitespace-nowrap">ผู้มีอำนาจลงนาม</span>
+                        <div className="flex flex-col items-center shrink-0">
                           <div className="h-9 flex items-end justify-center">
                             {activeRev?.approvedSignatureUrl || activeRev?.preparedSignatureUrl ? (
                               <img
                                 src={activeRev.approvedSignatureUrl || activeRev.preparedSignatureUrl}
                                 alt="Authorized Signature"
-                                className="h-8 max-w-[115px] object-contain"
+                                className="h-8 max-w-[100px] object-contain"
                                 onError={(e) => {
                                   (e.target as HTMLElement).style.display = 'none';
                                 }}
                               />
                             ) : null}
                           </div>
-                          <div className="w-[100px] sm:w-[115px] border-b border-dashed border-black"></div>
+                          <div className="w-[82px] sm:w-[95px] border-b border-dashed border-black"></div>
                         </div>
-                        <span className="text-[9.5px] text-black font-medium">
+                        <span className="text-[9px] sm:text-[9.5px] text-black font-medium whitespace-nowrap">
                           (
                           {activeRev?.approvedBy &&
                           activeRev.approvedBy !== 'ผู้มีอำนาจลงนาม / AUTHORIZED SIGNATURE'
@@ -636,7 +599,7 @@ export default function QuotationPaper({
                           )
                         </span>
                       </div>
-                      <div className="flex items-center justify-center gap-1.5 text-[9.5px] text-black mt-2.5">
+                      <div className="flex items-center justify-center gap-1.5 text-[9.5px] text-black mt-2">
                         <span>วันที่</span>
                         <span className="border-b border-dashed border-black px-3 font-mono min-w-[85px] text-center">
                           {activeRev?.approvedDate
@@ -649,28 +612,28 @@ export default function QuotationPaper({
                     </div>
 
                     {/* Right: ผู้อนุมัติการสั่งซื้อ */}
-                    <div className="px-2 py-2 flex flex-col justify-between min-h-[82px]">
-                      <div className="flex items-end justify-center gap-1.5 flex-wrap pt-1">
-                        <span className="font-bold text-black shrink-0">ผู้อนุมัติการสั่งซื้อ</span>
-                        <div className="flex flex-col items-center">
+                    <div className="px-1 py-1.5 flex flex-col justify-between min-h-[78px]">
+                      <div className="flex items-end justify-center gap-1.5 flex-nowrap pt-1">
+                        <span className="font-bold text-black shrink-0 whitespace-nowrap">ผู้อนุมัติการสั่งซื้อ</span>
+                        <div className="flex flex-col items-center shrink-0">
                           <div className="h-9 flex items-end justify-center">
                             {activeRev?.clientSignatureUrl ? (
                               <img
                                 src={activeRev.clientSignatureUrl}
                                 alt="Client Signature"
-                                className="h-8 max-w-[115px] object-contain"
+                                className="h-8 max-w-[100px] object-contain"
                               />
                             ) : null}
                           </div>
-                          <div className="w-[100px] sm:w-[115px] border-b border-dashed border-black"></div>
+                          <div className="w-[82px] sm:w-[95px] border-b border-dashed border-black"></div>
                         </div>
                         {activeRev?.clientSignerName ? (
-                          <span className="text-[9.5px] text-black font-medium">
+                          <span className="text-[9px] sm:text-[9.5px] text-black font-medium whitespace-nowrap">
                             ({activeRev.clientSignerName})
                           </span>
                         ) : null}
                       </div>
-                      <div className="flex items-center justify-center gap-1.5 text-[9.5px] text-black mt-2.5">
+                      <div className="flex items-center justify-center gap-1.5 text-[9.5px] text-black mt-2">
                         <span>วันที่</span>
                         <span className="border-b border-dashed border-black px-3 font-mono min-w-[85px] text-center">
                           {activeRev?.clientSignedDate
