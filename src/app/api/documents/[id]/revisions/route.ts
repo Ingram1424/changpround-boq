@@ -317,7 +317,7 @@ export async function POST(
               itemCode: item.itemCode !== undefined ? item.itemCode : null,
               description: item.description || '',
               specification: item.specification || null,
-              unit: item.unit || 'งาน',
+              unit: item.unit ?? '',
               quantity: qty,
               materialPrice: matPrice,
               materialAmount: matAmt,
