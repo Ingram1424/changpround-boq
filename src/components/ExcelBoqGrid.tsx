@@ -132,7 +132,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
       ([entry]) => {
         setShowFloatingBar(!entry.isIntersecting);
       },
-      { threshold: 0.1 }
+      { threshold: 0.1, rootMargin: '-75px 0px 0px 0px' }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -806,7 +806,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
       {/* Excel Ribbon / Quick Action Toolbar */}
       <div
         ref={toolbarRef}
-        className="sticky top-0 z-20 bg-[#f3f6f4] border-b border-slate-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xs"
+        className="bg-[#f3f6f4] border-b border-slate-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2"
       >
         <div className="flex flex-wrap items-center gap-1.5">
           <button
@@ -1516,13 +1516,32 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
             • <strong>คลิกขวา</strong> ที่แถวเพื่อ แทรก/สลับหัวข้อ/ลบแถว
           </span>
         </div>
-        <button
-          type="button"
-          onClick={() => insertRowAt(rows.length, 'item')}
-          className="text-[#107c41] hover:underline font-semibold"
-        >
-          + เพิ่มแถวต่อท้าย
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => insertRowAt(rows.length, 'category')}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#107c41] hover:bg-[#0c6132] text-white text-[11px] font-semibold transition"
+          >
+            <FolderPlus className="w-3 h-3" />
+            + หัวข้อหลัก
+          </button>
+          <button
+            type="button"
+            onClick={() => insertRowAt(rows.length, 'subitem')}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold transition"
+          >
+            <ListOrdered className="w-3 h-3" />
+            + ข้อย่อย (1.1)
+          </button>
+          <button
+            type="button"
+            onClick={() => insertRowAt(rows.length, 'item')}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white hover:bg-slate-100 text-[#107c41] text-[11px] font-semibold border border-[#107c41]/40 transition"
+          >
+            <Plus className="w-3 h-3" />
+            + รายการย่อย (-)
+          </button>
+        </div>
       </div>
 
       {/* Right-click Context Menu (Excel Style) */}

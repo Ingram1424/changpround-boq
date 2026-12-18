@@ -296,10 +296,10 @@ export default function QuotationPaper({
     if (row.type === 'single') {
       return (
         <tr key={row.key} className={`align-top ${rowBgClass}`} style={rowStyle}>
-          <td className="border-x border-black p-1 text-center font-mono align-top font-bold">
+          <td className="border-x border-b border-black p-1 text-center font-mono align-top font-bold">
             {row.itemCode}
           </td>
-          <td className={`border-r border-black p-1 ${isYellow ? 'text-center' : ''}`}>
+          <td className={`border-r border-b border-black p-1 ${isYellow ? 'text-center' : ''}`}>
             <div className="font-bold text-black whitespace-pre-line">{row.description}</div>
             {row.specification && (
               <div className="text-black whitespace-pre-line pl-2 text-[9px] sm:text-[9.5px] font-normal">
@@ -307,23 +307,23 @@ export default function QuotationPaper({
               </div>
             )}
           </td>
-          <td className="border-r border-black p-1 text-center font-mono">
+          <td className="border-r border-b border-black p-1 text-center font-mono">
             {row.quantity > 0 ? row.quantity : ''}
           </td>
-          <td className="border-r border-black p-1 text-center font-medium">{row.unit || ''}</td>
-          <td className="border-r border-black p-1 text-right font-mono">
+          <td className="border-r border-b border-black p-1 text-center font-medium">{row.unit || ''}</td>
+          <td className="border-r border-b border-black p-1 text-right font-mono">
             {row.materialPrice > 0 ? row.materialPrice.toLocaleString('th-TH') : hasNumbers ? '-' : ''}
           </td>
-          <td className="border-r border-black p-1 text-right font-mono">
+          <td className="border-r border-b border-black p-1 text-right font-mono">
             {row.materialAmount > 0 ? row.materialAmount.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
           </td>
-          <td className="border-r border-black p-1 text-right font-mono">
+          <td className="border-r border-b border-black p-1 text-right font-mono">
             {row.laborPrice > 0 ? row.laborPrice.toLocaleString('th-TH') : hasNumbers ? '-' : ''}
           </td>
-          <td className="border-r border-black p-1 text-right font-mono">
+          <td className="border-r border-b border-black p-1 text-right font-mono">
             {row.laborAmount > 0 ? row.laborAmount.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
           </td>
-          <td className="border-r border-black p-1 text-right font-mono font-bold">
+          <td className="border-r border-b border-black p-1 text-right font-mono font-bold">
             {row.rowTotal > 0 ? row.rowTotal.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
           </td>
         </tr>
@@ -333,22 +333,22 @@ export default function QuotationPaper({
     if (row.type === 'category') {
       return (
         <tr key={row.key} className={`font-bold align-top ${rowBgClass}`} style={rowStyle}>
-          <td className="border-x border-black p-1 text-center font-mono">{row.itemCode}</td>
+          <td className="border-x border-b border-black p-1 text-center font-mono">{row.itemCode}</td>
           <td
             colSpan={row.isLongTitle ? 8 : 1}
-            className={row.isLongTitle ? 'p-1' : 'border-r border-black p-1'}
+            className={row.isLongTitle ? 'border-b border-r border-black p-1' : 'border-r border-b border-black p-1'}
           >
             <div className="font-bold text-black whitespace-pre-line">{row.description}</div>
           </td>
           {!row.isLongTitle && (
             <>
-              <td className="border-r border-black p-1"></td>
-              <td className="border-r border-black p-1"></td>
-              <td className="border-r border-black p-1"></td>
-              <td className="border-r border-black p-1"></td>
-              <td className="border-r border-black p-1"></td>
-              <td className="border-r border-black p-1"></td>
-              <td className="border-r border-black p-1"></td>
+              <td className="border-r border-b border-black p-1"></td>
+              <td className="border-r border-b border-black p-1"></td>
+              <td className="border-r border-b border-black p-1"></td>
+              <td className="border-r border-b border-black p-1"></td>
+              <td className="border-r border-b border-black p-1"></td>
+              <td className="border-r border-b border-black p-1"></td>
+              <td className="border-r border-b border-black p-1"></td>
             </>
           )}
         </tr>
@@ -359,11 +359,11 @@ export default function QuotationPaper({
 
     return (
       <tr key={row.key} className={`align-top ${rowBgClass}`} style={rowStyle}>
-        <td className={`border-x border-black p-1 text-center font-mono text-black ${isBoldRow ? 'font-bold' : ''}`}>
+        <td className={`border-x border-b border-black p-1 text-center font-mono text-black ${isBoldRow ? 'font-bold' : ''}`}>
           {row.itemCode}
         </td>
         <td
-          className={`border-r border-black p-1 ${
+          className={`border-r border-b border-black p-1 ${
             isYellow
               ? 'text-center font-bold'
               : row.isSelfSub
@@ -386,23 +386,23 @@ export default function QuotationPaper({
             </div>
           )}
         </td>
-        <td className="border-r border-black p-1 text-center font-mono">
+        <td className="border-r border-b border-black p-1 text-center font-mono">
           {row.quantity > 0 ? row.quantity : ''}
         </td>
-        <td className="border-r border-black p-1 text-center font-medium">{row.unit || ''}</td>
-        <td className="border-r border-black p-1 text-right font-mono">
+        <td className="border-r border-b border-black p-1 text-center font-medium">{row.unit || ''}</td>
+        <td className="border-r border-b border-black p-1 text-right font-mono">
           {row.materialPrice > 0 ? row.materialPrice.toLocaleString('th-TH') : hasNumbers ? '-' : ''}
         </td>
-        <td className="border-r border-black p-1 text-right font-mono">
+        <td className="border-r border-b border-black p-1 text-right font-mono">
           {row.materialAmount > 0 ? row.materialAmount.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
         </td>
-        <td className="border-r border-black p-1 text-right font-mono">
+        <td className="border-r border-b border-black p-1 text-right font-mono">
           {row.laborPrice > 0 ? row.laborPrice.toLocaleString('th-TH') : hasNumbers ? '-' : ''}
         </td>
-        <td className="border-r border-black p-1 text-right font-mono">
+        <td className="border-r border-b border-black p-1 text-right font-mono">
           {row.laborAmount > 0 ? row.laborAmount.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
         </td>
-        <td className={`border-r border-black p-1 text-right font-mono ${isBoldRow ? 'font-bold' : 'font-semibold'}`}>
+        <td className={`border-r border-b border-black p-1 text-right font-mono ${isBoldRow ? 'font-bold' : 'font-semibold'}`}>
           {row.rowTotal > 0 ? row.rowTotal.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
         </td>
       </tr>
