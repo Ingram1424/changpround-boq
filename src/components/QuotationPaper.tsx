@@ -624,10 +624,10 @@ export default function QuotationPaper({
                       </div>
                       <div className="flex items-center justify-center gap-1.5 text-[9.5px] text-black mt-2">
                         <span>วันที่</span>
-                        <span className="border-b border-black px-3 font-mono min-w-[85px] text-center">
+                        <span className="border-b border-black px-3 font-mono min-w-[105px] text-center">
                           {activeRev?.clientSignedDate
                             ? new Date(activeRev.clientSignedDate).toLocaleDateString('th-TH')
-                            : '____ / ____ / ____'}
+                            : '\u00A0'}
                         </span>
                       </div>
                     </div>
