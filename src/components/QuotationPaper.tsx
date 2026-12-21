@@ -627,7 +627,7 @@ export default function QuotationPaper({
                         <span className="border-b border-black px-3 font-mono min-w-[105px] text-center">
                           {activeRev?.clientSignedDate
                             ? new Date(activeRev.clientSignedDate).toLocaleDateString('th-TH')
-                            : '\u00A0'}
+                            : '\u00A0\u00A0\u00A0\u00A0/\u00A0\u00A0\u00A0\u00A0/\u00A0\u00A0\u00A0\u00A0'}
                         </span>
                       </div>
                     </div>
