@@ -430,18 +430,20 @@ export default function QuotationPaper({
                 <tbody>
                   {pageSlice.rows.map((row) => renderBoqRow(row))}
 
-                  {/* Vertical-line spacer extending cleanly to bottom of A4 */}
-                  <tr style={{ height: `${pageSlice.spacerHeightMm}mm` }}>
-                    <td className={`border-x border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
-                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
-                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
-                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
-                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
-                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
-                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
-                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
-                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
-                  </tr>
+                  {/* Vertical-line spacer on final page only when there is meaningful space (>= 10mm) */}
+                  {pageSlice.isLastPage && pageSlice.spacerHeightMm >= 10 && (
+                    <tr style={{ height: `${pageSlice.spacerHeightMm}mm` }}>
+                      <td className="border-x border-black"></td>
+                      <td className="border-r border-black"></td>
+                      <td className="border-r border-black"></td>
+                      <td className="border-r border-black"></td>
+                      <td className="border-r border-black"></td>
+                      <td className="border-r border-black"></td>
+                      <td className="border-r border-black"></td>
+                      <td className="border-r border-black"></td>
+                      <td className="border-r border-black"></td>
+                    </tr>
+                  )}
 
                   {/* Final BOQ page: Material/Labour/Total row + 4 Financial Summary Rows */}
                   {pageSlice.isLastPage && (

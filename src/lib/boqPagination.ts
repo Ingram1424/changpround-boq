@@ -509,13 +509,24 @@ export function paginateBoqRows(
 
   return rawPages.map((pageRows, idx) => {
     const isLast = idx === rawPages.length - 1;
-    const used = sumHeight(pageRows);
+    // Drop trailing blank separator rows at the bottom of continuation pages
+    const cleanedRows = !isLast ? [...pageRows] : pageRows;
+    while (
+      !isLast &&
+      cleanedRows.length > 0 &&
+      !cleanedRows[cleanedRows.length - 1].description &&
+      !cleanedRows[cleanedRows.length - 1].itemCode &&
+      cleanedRows[cleanedRows.length - 1].rowTotal === 0
+    ) {
+      cleanedRows.pop();
+    }
+    const used = sumHeight(cleanedRows);
     const cap = isLast ? LAST_PAGE_CAPACITY_MM : CONTINUATION_CAPACITY_MM;
     const remaining = Math.round(cap - used);
     return {
-      rows: pageRows,
+      rows: cleanedRows,
       isLastPage: isLast,
-      spacerHeightMm: Math.max(4, remaining),
+      spacerHeightMm: Math.max(0, remaining),
     };
   });
 }
