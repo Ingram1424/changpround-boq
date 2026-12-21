@@ -470,7 +470,7 @@ export default function QuotationPaper({
                         <td
                           colSpan={4}
                           rowSpan={summaryRowSpan}
-                          className="border-0 bg-transparent p-0"
+                          className="border-l-0 border-b-0 border-r border-black bg-transparent p-0"
                         />
 
                         <td
