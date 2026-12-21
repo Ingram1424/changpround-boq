@@ -43,6 +43,8 @@ export default function DocumentDetailPage() {
   const [selectedRevisionId, setSelectedRevisionId] = useState<string>('');
   const [activeTab, setActiveTab] = useState<'boq' | 'attachment' | 'revisions' | 'audit'>('boq');
   const [fetching, setFetching] = useState(true);
+  const [showReturnModal, setShowReturnModal] = useState(false);
+  const [returnNote, setReturnNote] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
 
   // Status Change Dropdown
@@ -391,7 +393,7 @@ export default function DocumentDetailPage() {
     }
   };
 
-  const handleStatusChange = async (newStatus: string) => {
+  const handleStatusChange = async (newStatus: string, statusNote?: string) => {
     if (!document) return;
     setStatusUpdating(true);
     try {
@@ -400,12 +402,19 @@ export default function DocumentDetailPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           status: newStatus,
+          statusNote: statusNote?.trim() || undefined,
           expectedVersion: document.version,
         }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        setDocument((prev: any) => ({ ...prev, status: newStatus, version: prev.version + 1 }));
+        setShowReturnModal(false);
+        setReturnNote('');
+        if (newStatus === 'RETURNED') {
+          await fetchDocument();
+        } else {
+          setDocument((prev: any) => ({ ...prev, status: newStatus, version: prev.version + 1 }));
+        }
       } else if (res.status === 409) {
         alert(data.message || 'ข้อมูลขัดแย้งกับผู้ใช้อื่น กรุณารีเฟรช');
         fetchDocument();
@@ -491,7 +500,7 @@ export default function DocumentDetailPage() {
         actions={
           <div className="flex items-center gap-2 flex-wrap">
             {/* Status Workflow Action Buttons */}
-            {(document.status === 'IN_PROGRESS' || document.status === 'DRAFT') && (
+            {['IN_PROGRESS', 'DRAFT', 'RETURNED'].includes(document.status) && (
               <>
                 <button
                   type="button"
@@ -521,12 +530,15 @@ export default function DocumentDetailPage() {
                 <button
                   type="button"
                   disabled={statusUpdating}
-                  onClick={() => handleStatusChange('IN_PROGRESS')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-300 shadow-xs transition disabled:opacity-50"
+                  onClick={() => {
+                    setReturnNote('');
+                    setShowReturnModal(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-300 shadow-xs transition disabled:opacity-50"
                   title="ส่งกลับไปให้ผู้จัดทำแก้ไขเพิ่มเติม"
                 >
                   <span>↩️</span>
-                  <span>ส่งกลับไปแก้ไข</span>
+                  <span>ส่งกลับแก้ไข</span>
                 </button>
                 <button
                   type="button"
@@ -606,6 +618,36 @@ export default function DocumentDetailPage() {
       />
 
       <div className="p-6 max-w-7xl mx-auto w-full space-y-6">
+        {document.status === 'RETURNED' && (() => {
+          const latestReturnLog = (document.auditLogs || []).find(
+            (log: any) => log.action === 'CHANGE_STATUS' && typeof log.details === 'string' && log.details.startsWith('ส่งกลับแก้ไข')
+          );
+          const noteMatch = latestReturnLog?.details?.match(/^ส่งกลับแก้ไข\s*—\s*หมายเหตุ:\s*([\s\S]+)$/);
+          const returnRemark = noteMatch?.[1]?.trim();
+          return (
+            <div className="bg-rose-50 border border-rose-300 rounded-xl p-4 flex items-start gap-3 text-rose-900 shadow-xs">
+              <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+              <div className="text-xs space-y-1">
+                <div className="font-bold text-rose-800 flex items-center gap-2">
+                  <span>สถานะ: ส่งกลับแก้ไข</span>
+                  {latestReturnLog?.user?.name && (
+                    <span className="font-normal text-rose-600">
+                      (โดย {latestReturnLog.user.name} • {new Date(latestReturnLog.createdAt).toLocaleString('th-TH')})
+                    </span>
+                  )}
+                </div>
+                {returnRemark ? (
+                  <p className="text-rose-800 whitespace-pre-line">
+                    <span className="font-semibold">หมายเหตุ:</span> {returnRemark}
+                  </p>
+                ) : (
+                  <p className="text-rose-700">เอกสารถูกส่งกลับเพื่อให้ผู้จัดทำแก้ไขเพิ่มเติม</p>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
         {/* Revision Switcher & Quick Navigation Bar */}
         <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
@@ -1004,6 +1046,55 @@ export default function DocumentDetailPage() {
           </div>
         )}
       </div>
+
+      {/* Return for Revision Modal */}
+      {showReturnModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">ส่งกลับแก้ไขเอกสาร</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  ระบุหมายเหตุหรือสิ่งที่ต้องการให้แก้ไข (ไม่บังคับ จะใส่หรือไม่ใส่ก็ได้)
+                </p>
+              </div>
+              <StatusBadge status="RETURNED" />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                หมายเหตุ (ไม่บังคับ)
+              </label>
+              <textarea
+                rows={3}
+                value={returnNote}
+                onChange={(e) => setReturnNote(e.target.value)}
+                placeholder="เช่น ปรับราคาค่าแรงหัวข้อ 1.2, เพิ่มรายละเอียด..."
+                className="w-full border border-slate-300 rounded-lg p-2.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={statusUpdating}
+                onClick={() => setShowReturnModal(false)}
+                className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                disabled={statusUpdating}
+                onClick={() => handleStatusChange('RETURNED', returnNote)}
+                className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition disabled:opacity-50"
+              >
+                {statusUpdating ? 'กำลังบันทึก...' : 'ยืนยันส่งกลับแก้ไข'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

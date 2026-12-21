@@ -87,6 +87,7 @@ export async function PUT(
     const {
       expectedVersion,
       status,
+      statusNote,
       documentNumber,
       title,
       projectId,
@@ -419,13 +420,23 @@ export async function PUT(
       return doc;
     });
 
+    const trimmedStatusNote = typeof statusNote === 'string' ? statusNote.trim() : '';
+    const isReturnAction = status === 'RETURNED';
+    const isPureStatusChange = Boolean(status && status !== existingDoc.status && !totals);
+
     await recordAuditLog({
       documentId: id,
       userId: currentUser.userId,
-      action: 'EDIT_DOCUMENT',
-      details: totals
-        ? `แก้ไขเอกสาร ${updated.documentNumber} (ยอดรวมสุทธิ ${totals.grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท)`
-        : `แก้ไขเอกสาร ${updated.documentNumber} (ไม่เปลี่ยนรายการและยอดเงิน)`,
+      action: isReturnAction || isPureStatusChange ? 'CHANGE_STATUS' : 'EDIT_DOCUMENT',
+      details: isReturnAction
+        ? trimmedStatusNote
+          ? `ส่งกลับแก้ไข — หมายเหตุ: ${trimmedStatusNote}`
+          : 'ส่งกลับแก้ไข'
+        : isPureStatusChange
+          ? `เปลี่ยนสถานะเป็น ${status}`
+          : totals
+            ? `แก้ไขเอกสาร ${updated.documentNumber} (ยอดรวมสุทธิ ${totals.grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท)`
+            : `แก้ไขเอกสาร ${updated.documentNumber} (ไม่เปลี่ยนรายการและยอดเงิน)`,
     });
 
     return NextResponse.json({ success: true, document: updated });

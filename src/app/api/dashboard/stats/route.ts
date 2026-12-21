@@ -21,7 +21,7 @@ export async function GET() {
     prisma.document.count(),
     prisma.document.count({
       where: {
-        status: { in: ['DRAFT', 'IN_PROGRESS', 'PENDING_REVIEW'] },
+        status: { in: ['DRAFT', 'IN_PROGRESS', 'PENDING_REVIEW', 'RETURNED'] },
       },
     }),
     prisma.document.count({

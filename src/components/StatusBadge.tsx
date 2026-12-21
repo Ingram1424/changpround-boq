@@ -43,6 +43,12 @@ export const STATUS_LABELS: Record<string, { label: string; color: string; bg: s
     bg: 'bg-rose-50',
     border: 'border-rose-300',
   },
+  RETURNED: {
+    label: 'ส่งกลับแก้ไข',
+    color: 'text-rose-700',
+    bg: 'bg-rose-50',
+    border: 'border-rose-400',
+  },
   CANCELLED: {
     label: 'ยกเลิก (Cancelled)',
     color: 'text-gray-500',

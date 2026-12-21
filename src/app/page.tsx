@@ -500,6 +500,7 @@ export default function DashboardPage() {
               <option value="">ทุกสถานะ</option>
               <option value="IN_PROGRESS">กำลังจัดทำ</option>
               <option value="PENDING_REVIEW">รออนุมัติ</option>
+              <option value="RETURNED">ส่งกลับแก้ไข</option>
               <option value="APPROVED">อนุมัติแล้ว</option>
             </select>
 
