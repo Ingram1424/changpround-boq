@@ -112,7 +112,6 @@ export default function QuotationPaper({
   });
 
   const totalPages = boqPages.length + photoPages.length;
-  const summaryRowSpan = 4;
 
   const displayDocTitle = 'ใบเสนอราคา / QUOTATION';
 
@@ -465,17 +464,11 @@ export default function QuotationPaper({
                         </td>
                       </tr>
 
-                      {/* Financial Totals (Right-aligned box, left area empty & borderless) */}
+                      {/* Financial Totals (Full-width colSpan=8 right-aligned labels + col 9 values, matching Excel) */}
                       <tr>
                         <td
-                          colSpan={4}
-                          rowSpan={summaryRowSpan}
-                          className="border-x border-b border-black bg-transparent p-0"
-                        />
-
-                        <td
-                          colSpan={4}
-                          className="border-l border-r border-b border-black p-1 pl-2 text-left font-bold text-[9.5px] sm:text-[10px]"
+                          colSpan={8}
+                          className="border-x border-b border-black p-1 pr-2 text-right font-bold text-[9.5px] sm:text-[10px]"
                         >
                           ค่าดำเนินการและผลกำไร
                         </td>
@@ -486,8 +479,8 @@ export default function QuotationPaper({
 
                       <tr>
                         <td
-                          colSpan={4}
-                          className="border-l border-r border-b border-black p-1 pl-2 text-left font-bold text-[9.5px] sm:text-[10px]"
+                          colSpan={8}
+                          className="border-x border-b border-black p-1 pr-2 text-right font-bold text-[9.5px] sm:text-[10px]"
                         >
                           รวมเป็นเงิน (Subtotal)
                         </td>
@@ -498,8 +491,8 @@ export default function QuotationPaper({
 
                       <tr>
                         <td
-                          colSpan={4}
-                          className="border-l border-r border-b border-black p-1 pl-2 text-left font-bold text-[9.5px] sm:text-[10px]"
+                          colSpan={8}
+                          className="border-x border-b border-black p-1 pr-2 text-right font-bold text-[9.5px] sm:text-[10px]"
                         >
                           ภาษีมูลค่าเพิ่ม (VAT {vatRate}%)
                         </td>
@@ -510,8 +503,8 @@ export default function QuotationPaper({
 
                       <tr>
                         <td
-                          colSpan={4}
-                          className="border-l border-r border-b border-black p-1 pl-2 text-left font-bold text-[9.5px] sm:text-[10px]"
+                          colSpan={8}
+                          className="border-x border-b border-black p-1 pr-2 text-right font-bold text-[9.5px] sm:text-[10px]"
                         >
                           จำนวนเงินรวมทั้งสิ้น (Grand Total)
                         </td>
