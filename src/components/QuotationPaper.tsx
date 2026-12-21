@@ -577,7 +577,7 @@ export default function QuotationPaper({
                               />
                             ) : null}
                           </div>
-                          <div className="w-[82px] sm:w-[95px] border-b border-dashed border-black"></div>
+                          <div className="w-[82px] sm:w-[95px] border-b border-black"></div>
                         </div>
                         <span className="text-[9px] sm:text-[9.5px] text-black font-medium whitespace-nowrap">
                           (
@@ -590,7 +590,7 @@ export default function QuotationPaper({
                       </div>
                       <div className="flex items-center justify-center gap-1.5 text-[9.5px] text-black mt-2">
                         <span>วันที่</span>
-                        <span className="border-b border-dashed border-black px-3 font-mono min-w-[85px] text-center">
+                        <span className="border-b border-black px-3 font-mono min-w-[85px] text-center">
                           {activeRev?.approvedDate
                             ? new Date(activeRev.approvedDate).toLocaleDateString('th-TH')
                             : activeRev?.preparedDate
@@ -614,7 +614,7 @@ export default function QuotationPaper({
                               />
                             ) : null}
                           </div>
-                          <div className="w-[82px] sm:w-[95px] border-b border-dashed border-black"></div>
+                          <div className="w-[82px] sm:w-[95px] border-b border-black"></div>
                         </div>
                         {activeRev?.clientSignerName ? (
                           <span className="text-[9px] sm:text-[9.5px] text-black font-medium whitespace-nowrap">
@@ -624,7 +624,7 @@ export default function QuotationPaper({
                       </div>
                       <div className="flex items-center justify-center gap-1.5 text-[9.5px] text-black mt-2">
                         <span>วันที่</span>
-                        <span className="border-b border-dashed border-black px-3 font-mono min-w-[85px] text-center">
+                        <span className="border-b border-black px-3 font-mono min-w-[85px] text-center">
                           {activeRev?.clientSignedDate
                             ? new Date(activeRev.clientSignedDate).toLocaleDateString('th-TH')
                             : '____ / ____ / ____'}
