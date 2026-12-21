@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { isAdminRole } from '@/lib/roles';
 import { Header } from '@/components/Header';
 import { Settings, Save, Download, Database, Building2, CheckCircle2 } from 'lucide-react';
 
@@ -32,7 +33,7 @@ export default function SettingsPage() {
   useEffect(() => {
     if (!loading) {
       if (!user) router.replace('/login');
-      else if (user.role !== 'admin') {
+      else if (!isAdminRole(user.role)) {
         alert('เฉพาะ Admin เท่านั้นที่สามารถเข้าถึงการตั้งค่าระบบได้');
         router.replace('/');
       }
@@ -40,7 +41,7 @@ export default function SettingsPage() {
   }, [user, loading, router]);
 
   useEffect(() => {
-    if (user?.role === 'admin') {
+    if (isAdminRole(user?.role)) {
       fetch('/api/settings')
         .then((r) => r.json())
         .then((data) => {
@@ -78,7 +79,7 @@ export default function SettingsPage() {
     window.open('/api/backup', '_blank');
   };
 
-  if (loading || user?.role !== 'admin') return <div className="p-8 text-center text-slate-400">กำลังตรวจสอบสิทธิ์...</div>;
+  if (loading || !isAdminRole(user?.role)) return <div className="p-8 text-center text-slate-400">กำลังตรวจสอบสิทธิ์...</div>;
 
   return (
     <div className="flex-1 flex flex-col pb-24">

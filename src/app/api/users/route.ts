@@ -7,6 +7,7 @@ import {
   encryptPassword,
   decryptPassword,
 } from '@/lib/auth';
+import { isAdminRole, VALID_ROLES } from '@/lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +18,7 @@ export async function GET() {
       return NextResponse.json({ error: 'กรุณาเข้าสู่ระบบก่อนใช้งาน' }, { status: 401 });
     }
 
-    const isAdmin = currentUser.role === 'admin';
+    const isAdmin = isAdminRole(currentUser.role);
 
     const rawUsers = await prisma.user.findMany({
       orderBy: { createdAt: 'desc' },
@@ -49,7 +50,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const currentUser = await getCurrentUser();
-    if (!currentUser || currentUser.role !== 'admin') {
+    if (!currentUser || !isAdminRole(currentUser.role)) {
       return NextResponse.json({ error: 'เฉพาะ Admin เท่านั้นที่สามารถเพิ่มผู้ใช้ได้' }, { status: 403 });
     }
 
@@ -88,7 +89,7 @@ export async function POST(request: Request) {
         passwordHash,
         passwordEncrypted,
         name: name.trim(),
-        role: role === 'admin' ? 'admin' : 'staff',
+        role: (VALID_ROLES as readonly string[]).includes(role) ? role : 'staff',
         isActive: true,
       },
       select: {
@@ -124,7 +125,7 @@ export async function PUT(request: Request) {
     }
 
     const isSelf = currentUser.userId === id;
-    const isAdmin = currentUser.role === 'admin';
+    const isAdmin = isAdminRole(currentUser.role);
 
     // Target user check
     const targetUser = await prisma.user.findUnique({ where: { id } });
@@ -139,7 +140,7 @@ export async function PUT(request: Request) {
 
     const data: any = {};
     if (typeof isActive === 'boolean' && isAdmin) data.isActive = isActive;
-    if (role && ['admin', 'staff'].includes(role) && isAdmin) data.role = role;
+    if (role && (VALID_ROLES as readonly string[]).includes(role) && isAdmin) data.role = role;
     if (name !== undefined) {
       if (!name.trim()) {
         return NextResponse.json({ error: 'กรุณาระบุชื่อ-นามสกุล' }, { status: 400 });
@@ -239,7 +240,7 @@ export async function PUT(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const currentUser = await getCurrentUser();
-    if (!currentUser || currentUser.role !== 'admin') {
+    if (!currentUser || !isAdminRole(currentUser.role)) {
       return NextResponse.json({ error: 'เฉพาะ Admin เท่านั้นที่สามารถลบบัญชีผู้ใช้ได้' }, { status: 403 });
     }
 

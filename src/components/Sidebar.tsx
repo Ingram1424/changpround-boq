@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { isAdminRole, formatRoleLabel } from '@/lib/roles';
 import {
   LayoutDashboard,
   FileText,
@@ -279,7 +280,7 @@ export function Sidebar() {
         {/* Navigation Links */}
         <nav className={`flex-1 overflow-y-auto space-y-4 ${collapsed ? 'p-2' : 'p-3'}`}>
           {menuGroups.map((group) => {
-            if (group.adminOnly && user?.role !== 'admin') return null;
+            if (group.adminOnly && !isAdminRole(user?.role)) return null;
 
             return (
               <div key={group.title} className="space-y-1">
@@ -293,7 +294,7 @@ export function Sidebar() {
 
                 <div className="space-y-0.5">
                   {group.items.map((item) => {
-                    if (item.adminOnly && user?.role !== 'admin') return null;
+                    if (item.adminOnly && !isAdminRole(user?.role)) return null;
                     const Icon = item.icon;
 
                     if (collapsed) {
@@ -353,7 +354,7 @@ export function Sidebar() {
                 >
                   {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
                   <span className="absolute left-full ml-3 px-2.5 py-1.5 bg-slate-950 text-white text-xs font-medium rounded-lg shadow-xl border border-slate-800 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
-                    {user.name} ({user.role})
+                    {user.name} ({formatRoleLabel(user.role)})
                   </span>
                 </button>
                 <button
@@ -370,7 +371,7 @@ export function Sidebar() {
                   <div className="text-xs font-semibold text-white truncate">{user.name}</div>
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <span className="text-[10px] uppercase font-mono px-1.5 py-0.2 rounded bg-blue-950 text-blue-300 border border-blue-800">
-                      {user.role}
+                      {formatRoleLabel(user.role)}
                     </span>
                     <span className="text-[11px] text-slate-400 truncate">@{user.username}</span>
                   </div>
@@ -511,7 +512,7 @@ export function Sidebar() {
                   สิทธิ์การใช้งานปัจจุบัน
                 </span>
                 <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold uppercase bg-blue-100 text-blue-800">
-                  {user?.role}
+                  {formatRoleLabel(user?.role)}
                 </span>
               </div>
 

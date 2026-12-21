@@ -14,7 +14,7 @@ model User {
   passwordHash      String
   passwordEncrypted String?
   name              String
-  role         String   @default("staff") // "admin" | "staff"
+  role         String   @default("staff") // "admin" | "admin_project" | "staff"
   avatarUrl    String?
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())

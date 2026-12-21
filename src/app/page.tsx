@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { isAdminRole } from '@/lib/roles';
 import { Header } from '@/components/Header';
 import { StatusBadge, DocTypeBadge, RevisionBadge } from '@/components/StatusBadge';
 import { HorizontalScrollTable } from '@/components/HorizontalScrollTable';
@@ -154,7 +155,7 @@ export default function DashboardPage() {
       }
 
       // If admin, load users list once for filtering
-      if (user?.role === 'admin' && usersList.length === 0) {
+      if (isAdminRole(user?.role) && usersList.length === 0) {
         fetch('/api/users')
           .then((r) => r.json())
           .then((d) => setUsersList(d.users || []))
@@ -476,7 +477,7 @@ export default function DashboardPage() {
             </div>
 
             {/* If Admin: can filter by specific staff */}
-            {user.role === 'admin' && usersList.length > 0 && (
+            {isAdminRole(user.role) && usersList.length > 0 && (
               <select
                 value={staffFilter}
                 onChange={(e) => setStaffFilter(e.target.value)}

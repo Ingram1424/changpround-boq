@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { isAdminRole } from '@/lib/roles';
 
 export async function GET(
   request: Request,
@@ -91,7 +92,7 @@ export async function DELETE(
     if (!currentUser) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    if (currentUser.role !== 'admin') {
+    if (!isAdminRole(currentUser.role)) {
       return NextResponse.json({ error: 'เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถลบโครงการได้' }, { status: 403 });
     }
 

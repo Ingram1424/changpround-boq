@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { isAdminRole } from '@/lib/roles';
 import { Header } from '@/components/Header';
 import { StatusBadge, RevisionBadge } from '@/components/StatusBadge';
 import {
@@ -183,7 +184,7 @@ export default function ProjectDetailPage() {
               <Pencil className="w-3.5 h-3.5 text-slate-500" />
               แก้ไขข้อมูลโครงการ
             </button>
-            {user?.role === 'admin' && (
+            {isAdminRole(user?.role) && (
               <button
                 type="button"
                 onClick={handleDeleteProject}

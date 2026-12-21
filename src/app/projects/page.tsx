@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { isAdminRole } from '@/lib/roles';
 import { Header } from '@/components/Header';
 import { FolderKanban, Plus, Search, Building, MapPin, Eye, FileText, X, Filter, Calendar, Trash2 } from 'lucide-react';
 
@@ -473,7 +474,7 @@ export default function ProjectsPage() {
                     <span>{proj._count?.documents || 0} เอกสารในระบบ</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    {user?.role === 'admin' && (
+                    {isAdminRole(user?.role) && (
                       <button
                         type="button"
                         onClick={(e) => {

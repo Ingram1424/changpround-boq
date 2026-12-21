@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { isAdminRole, formatRoleLabel } from '@/lib/roles';
 import { Header } from '@/components/Header';
 import { UserCog, Plus, Shield, User, CheckCircle, XCircle, X, Edit2, Trash2, Eye, EyeOff, Copy, Check } from 'lucide-react';
 
@@ -140,7 +141,7 @@ export default function UsersPage() {
           id: editId,
           name: editName.trim(),
           username: editUsername.trim(),
-          ...(user?.role === 'admin' ? { role: editRole } : {}),
+          ...(isAdminRole(user?.role) ? { role: editRole } : {}),
           ...(editPassword.trim() ? { password: editPassword.trim() } : {}),
           ...(editId === user?.id && editPassword.trim() ? { currentPassword: editCurrentPassword.trim() } : {}),
         }),
@@ -211,7 +212,7 @@ export default function UsersPage() {
         title="จัดการบัญชีผู้ใช้งาน (User Management)"
         subtitle="แก้ไขข้อมูลพนักงาน กำหนดสิทธิ์ Admin / Staff และจัดการสถานะการใช้งาน"
         actions={
-          user?.role === 'admin' ? (
+          isAdminRole(user?.role) ? (
             <button
               onClick={() => setShowModal(true)}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs"
@@ -230,7 +231,7 @@ export default function UsersPage() {
               <tr className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
                 <th className="p-3">ชื่อ-นามสกุล</th>
                 <th className="p-3">ชื่อผู้ใช้งาน (Username)</th>
-                {user.role === 'admin' && <th className="p-3">รหัสผ่าน (Password)</th>}
+                {isAdminRole(user.role) && <th className="p-3">รหัสผ่าน (Password)</th>}
                 <th className="p-3 text-center">สิทธิ์ (Role)</th>
                 <th className="p-3 text-center">เอกสารที่สร้าง</th>
                 <th className="p-3 text-center">สถานะ</th>
@@ -240,7 +241,7 @@ export default function UsersPage() {
             <tbody className="divide-y divide-slate-100">
               {fetching ? (
                 <tr>
-                  <td colSpan={user.role === 'admin' ? 7 : 6} className="p-8 text-center text-slate-400">
+                  <td colSpan={isAdminRole(user.role) ? 7 : 6} className="p-8 text-center text-slate-400">
                     กำลังโหลดข้อมูลผู้ใช้...
                   </td>
                 </tr>
@@ -249,7 +250,7 @@ export default function UsersPage() {
                   <tr key={u.id} className="hover:bg-slate-50 transition">
                     <td className="p-3 font-bold text-slate-800">{u.name}</td>
                     <td className="p-3 font-mono text-slate-600">@{u.username}</td>
-                    {user.role === 'admin' && (
+                    {isAdminRole(user.role) && (
                       <td className="p-3">
                         <div className="inline-flex items-center gap-2">
                           {u.password ? (
@@ -335,10 +336,12 @@ export default function UsersPage() {
                         className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
                           u.role === 'admin'
                             ? 'bg-purple-100 text-purple-800 border border-purple-200'
-                            : 'bg-blue-100 text-blue-800 border border-blue-200'
+                            : u.role === 'admin_project'
+                              ? 'bg-indigo-100 text-indigo-800 border border-indigo-200'
+                              : 'bg-blue-100 text-blue-800 border border-blue-200'
                         }`}
                       >
-                        {u.role}
+                        {formatRoleLabel(u.role)}
                       </span>
                     </td>
                     <td className="p-3 text-center font-mono font-bold text-slate-700">
@@ -359,7 +362,7 @@ export default function UsersPage() {
                     </td>
                     <td className="p-3 text-center">
                       <div className="flex items-center justify-center gap-1.5">
-                        {(user.role === 'admin' || u.id === user.id) ? (
+                        {(isAdminRole(user.role) || u.id === user.id) ? (
                           <button
                             onClick={() => handleOpenEdit(u)}
                             className="px-2.5 py-1 rounded text-[11px] font-semibold border border-blue-300 text-blue-700 hover:bg-blue-50 inline-flex items-center gap-1 transition"
@@ -371,7 +374,7 @@ export default function UsersPage() {
                         ) : (
                           <span className="text-[11px] text-slate-400 italic">-</span>
                         )}
-                        {user.role === 'admin' && u.id !== user.id && (
+                        {isAdminRole(user.role) && u.id !== user.id && (
                           <>
                             <button
                               onClick={() => toggleUserStatus(u.id, u.isActive)}
@@ -469,6 +472,7 @@ export default function UsersPage() {
                   className="w-full border border-slate-300 rounded p-2 bg-white"
                 >
                   <option value="staff">Staff (พนักงานทั่วไป - สร้างและแก้ไขเอกสาร)</option>
+                  <option value="admin_project">Admin Project (สิทธิ์เทียบเท่าแอดมิน)</option>
                   <option value="admin">Admin (ผู้ดูแลระบบ - จัดการสิทธิ์และการตั้งค่า)</option>
                 </select>
               </div>
@@ -575,7 +579,7 @@ export default function UsersPage() {
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">บทบาท (Role)</label>
-                {user?.role === 'admin' ? (
+                {isAdminRole(user?.role) ? (
                   <>
                     <select
                       value={editRole}
@@ -584,6 +588,7 @@ export default function UsersPage() {
                       className="w-full border border-slate-300 rounded p-2 bg-white focus:ring-1 focus:ring-blue-500 focus:outline-none disabled:bg-slate-50 disabled:text-slate-500"
                     >
                       <option value="staff">Staff (พนักงานทั่วไป - สร้างและแก้ไขเอกสาร)</option>
+                      <option value="admin_project">Admin Project (สิทธิ์เทียบเท่าแอดมิน)</option>
                       <option value="admin">Admin (ผู้ดูแลระบบ - จัดการสิทธิ์และการตั้งค่า)</option>
                     </select>
                     {editId === user?.id && (
@@ -592,7 +597,7 @@ export default function UsersPage() {
                   </>
                 ) : (
                   <div className="p-2 bg-slate-50 rounded border border-slate-200 text-slate-600 font-mono uppercase font-semibold">
-                    {editRole}
+                    {formatRoleLabel(editRole)}
                   </div>
                 )}
               </div>
