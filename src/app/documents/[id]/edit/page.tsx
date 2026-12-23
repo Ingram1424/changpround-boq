@@ -40,6 +40,13 @@ import { categoriesToExcelRows, excelRowsToCategories } from '@/lib/excelBoqMapp
 import { SheetHeaderBlock, SheetHeaderField } from '@/components/SheetHeaderBlock';
 import { SheetTotalsBlock } from '@/components/SheetTotalsBlock';
 import QuotationPaper from '@/components/QuotationPaper';
+import {
+  InternalReferencePanel,
+  InternalRefData,
+  parseInternalRefs,
+  serializeInternalRefs,
+  countInternalRefs,
+} from '@/components/InternalReferencePanel';
 
 interface BoqItemInput {
   id?: string;
@@ -161,6 +168,8 @@ export default function EditDocumentPage() {
   const [contactPerson, setContactPerson] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [sitePhotos, setSitePhotos] = useState<string[]>([]);
+  const [internalRefs, setInternalRefs] = useState<InternalRefData>({ images: [], notes: [] });
+  const [showInternalRef, setShowInternalRef] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [overheadType, setOverheadType] = useState<'PERCENT' | 'AMOUNT'>('PERCENT');
   const [overheadRate, setOverheadRate] = useState(10.0);
@@ -356,6 +365,7 @@ export default function EditDocumentPage() {
           if (rev.contactPerson) setContactPerson(rev.contactPerson);
           if (rev.contactPhone) setContactPhone(rev.contactPhone);
           if (rev.sitePhotoUrl) setSitePhotos(parseSitePhotos(rev.sitePhotoUrl));
+          if (rev.internalRefs) setInternalRefs(parseInternalRefs(rev.internalRefs));
           if (rev.attachmentUrl) setAttachmentUrl(rev.attachmentUrl);
           if (rev.attachmentName) setAttachmentName(rev.attachmentName);
           if (rev.attachmentSize) setAttachmentSize(rev.attachmentSize);
@@ -930,6 +940,7 @@ export default function EditDocumentPage() {
             attachmentSize: attachmentSize || null,
             grandTotal: creationMode === 'attachment' ? (Number(attachmentGrandTotal) || 0) : undefined,
             sitePhotoUrl: serializeSitePhotos(sitePhotos),
+            internalRefs: serializeInternalRefs(internalRefs),
           }),
         });
 
@@ -983,6 +994,7 @@ export default function EditDocumentPage() {
         attachmentSize: attachmentSize || null,
         grandTotal: creationMode === 'attachment' ? (Number(attachmentGrandTotal) || 0) : undefined,
         sitePhotoUrl: serializeSitePhotos(sitePhotos),
+        internalRefs: serializeInternalRefs(internalRefs),
         attnName: attnName.trim() || null,
         contactPerson: contactPerson.trim() || null,
         contactPhone: contactPhone.trim() || null,
@@ -1214,8 +1226,9 @@ export default function EditDocumentPage() {
           </div>
         )}
 
+        <div className="flex flex-col xl:flex-row gap-4 items-start">
         {/* ONE SHEET: heading cells -> BOQ grid -> totals rows, in a single continuous card (same as the create page) */}
-        <div className="bg-white rounded-xl border border-slate-300 shadow-xs overflow-visible" data-testid="boq-sheet">
+        <div className="bg-white rounded-xl border border-slate-300 shadow-xs overflow-visible flex-1 min-w-0 w-full" data-testid="boq-sheet">
           {/* Sheet bar: view tabs on the left, document method + import on the right */}
           <div className="flex flex-wrap items-stretch justify-between gap-x-3 bg-[#f3f6f4] border-b border-slate-300 rounded-t-xl">
             <div className="flex items-stretch">
@@ -1264,6 +1277,28 @@ export default function EditDocumentPage() {
                   นำเข้าจาก Excel
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => setShowInternalRef((prev) => !prev)}
+                title="เอกสารอ้างอิงภายใน (ไม่ติดออก PDF)"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-bold border transition ${
+                  showInternalRef
+                    ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
+                    : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>อ้างอิงภายใน</span>
+                {countInternalRefs(internalRefs) > 0 && (
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+                      showInternalRef ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-800'
+                    }`}
+                  >
+                    {countInternalRefs(internalRefs)}
+                  </span>
+                )}
+              </button>
               <div className="flex items-center bg-white p-0.5 rounded border border-slate-300 text-[11px] font-bold">
                 <button
                   type="button"
@@ -1351,6 +1386,17 @@ export default function EditDocumentPage() {
               />
             </div>
           )}
+        </div>
+
+        {showInternalRef && (
+          <div className="w-full xl:w-80 shrink-0 xl:sticky xl:top-20">
+            <InternalReferencePanel
+              value={internalRefs}
+              onChange={setInternalRefs}
+              onClose={() => setShowInternalRef(false)}
+            />
+          </div>
+        )}
         </div>
 
         {/* Method 1: Original Document Attachment (Attachment Mode Only) */}

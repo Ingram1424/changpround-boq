@@ -160,6 +160,7 @@ model DocumentRevision {
   contactPerson     String?  // CONTACT
   contactPhone      String?  // โทรศัพท์
   sitePhotoUrl      String?  // รูปภาพประกอบหน้างาน/อุปกรณ์
+  internalRefs      String?  // JSON: เอกสารอ้างอิงภายใน (รูปแชท LINE / กล่องบันทึก ไม่ติดออก PDF)
   attachmentUrl     String?  // ลิงก์ไฟล์เอกสารต้นฉบับ/สัญญาเดิม (PDF, Excel)
   attachmentName    String?  // ชื่อไฟล์เดิม เช่น BOQ-โครงการ-2569.pdf
   attachmentSize    Int?     // ขนาดไฟล์ (bytes)

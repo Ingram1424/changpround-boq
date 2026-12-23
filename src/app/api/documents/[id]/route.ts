@@ -101,6 +101,7 @@ export async function PUT(
       contactPerson,
       contactPhone,
       sitePhotoUrl,
+      internalRefs,
       attachmentUrl,
       attachmentName,
       attachmentSize,
@@ -336,6 +337,7 @@ export async function PUT(
         if (contactPerson !== undefined) revData.contactPerson = contactPerson;
         if (contactPhone !== undefined) revData.contactPhone = contactPhone;
         if (sitePhotoUrl !== undefined) revData.sitePhotoUrl = sitePhotoUrl;
+        if (internalRefs !== undefined) revData.internalRefs = internalRefs;
         if (attachmentUrl !== undefined) revData.attachmentUrl = attachmentUrl || null;
         if (attachmentName !== undefined) revData.attachmentName = attachmentName || null;
         if (attachmentSize !== undefined) revData.attachmentSize = attachmentSize ? Number(attachmentSize) : null;

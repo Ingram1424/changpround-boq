@@ -9,6 +9,11 @@ import { StatusBadge, DocTypeBadge, RevisionBadge } from '@/components/StatusBad
 import { parseSitePhotos, serializeSitePhotos } from '@/lib/photoUtils';
 import QuotationPaper from '@/components/QuotationPaper';
 import {
+  InternalReferencePanel,
+  parseInternalRefs,
+  countInternalRefs,
+} from '@/components/InternalReferencePanel';
+import {
   FileText,
   Edit3,
   Copy,
@@ -45,6 +50,7 @@ export default function DocumentDetailPage() {
   const [fetching, setFetching] = useState(true);
   const [showReturnModal, setShowReturnModal] = useState(false);
   const [returnNote, setReturnNote] = useState('');
+  const [showInternalRef, setShowInternalRef] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
   // Status Change Dropdown
@@ -471,6 +477,8 @@ export default function DocumentDetailPage() {
     document.revisions?.[0];
 
   const isViewingLatest = activeRev?.isLatest ?? true;
+  const parsedInternalRefs = parseInternalRefs(activeRev?.internalRefs);
+  const internalRefCount = countInternalRefs(parsedInternalRefs);
 
   const hasCustomItems = (activeRev?.categories || []).some((c: any) =>
     (c.items || []).some((it: any) =>
@@ -706,6 +714,20 @@ export default function DocumentDetailPage() {
               <FileText className="w-3.5 h-3.5" />
               <span>{isAttachmentOnly ? 'หน้าฟอร์มใบเสนอราคา (ว่าง)' : 'หน้าฟอร์มใบเสนอราคา'}</span>
             </button>
+            {internalRefCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowInternalRef((prev) => !prev)}
+                className={`px-3 py-1.5 rounded-md transition flex items-center gap-1.5 ${
+                  showInternalRef
+                    ? 'bg-blue-600 text-white shadow-xs font-bold'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>อ้างอิงภายใน ({internalRefCount})</span>
+              </button>
+            )}
             <button
               onClick={() => setActiveTab('revisions')}
               className={`px-3 py-1.5 rounded-md transition flex items-center gap-1.5 ${
@@ -908,12 +930,25 @@ export default function DocumentDetailPage() {
                 </button>
               </div>
             )}
-                {/* The Quotation Paper Sheet! */}
-                <QuotationPaper
-                  document={document}
-                  activeRev={activeRev}
-                  company={settings}
-                />
+                <div className="flex flex-col xl:flex-row gap-4 items-start">
+                  <div className="flex-1 min-w-0 w-full">
+                    {/* The Quotation Paper Sheet! */}
+                    <QuotationPaper
+                      document={document}
+                      activeRev={activeRev}
+                      company={settings}
+                    />
+                  </div>
+                  {showInternalRef && internalRefCount > 0 && (
+                    <div className="w-full xl:w-80 shrink-0 xl:sticky xl:top-20">
+                      <InternalReferencePanel
+                        value={parsedInternalRefs}
+                        onClose={() => setShowInternalRef(false)}
+                        readOnly
+                      />
+                    </div>
+                  )}
+                </div>
           </div>
         )}
 
