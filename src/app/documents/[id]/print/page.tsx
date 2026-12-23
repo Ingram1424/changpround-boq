@@ -72,15 +72,25 @@ function DocumentPrintContent() {
       .finally(() => setFetching(false));
   }, [id, revId, viewParam, router]);
 
+  const buildPdfTitle = () => {
+    if (!document?.documentNumber) return '';
+    const cleanTitle = (document.title || '')
+      .replace(/[\\/:*?"<>|]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return cleanTitle ? `${document.documentNumber} ${cleanTitle}` : document.documentNumber;
+  };
+
   useEffect(() => {
-    if (document?.documentNumber) {
+    const pdfTitle = buildPdfTitle();
+    if (pdfTitle) {
       const prevTitle = window.document.title;
-      window.document.title = document.documentNumber;
+      window.document.title = pdfTitle;
       return () => {
         window.document.title = prevTitle;
       };
     }
-  }, [document?.documentNumber]);
+  }, [document?.documentNumber, document?.title]);
 
   useEffect(() => {
     // Ensure parent <main> element background stays slate-200 so scrolling remains uniform
@@ -269,8 +279,9 @@ function DocumentPrintContent() {
           ) : (
             <button
               onClick={() => {
-                if (document?.documentNumber) {
-                  window.document.title = document.documentNumber;
+                const pdfTitle = buildPdfTitle();
+                if (pdfTitle) {
+                  window.document.title = pdfTitle;
                 }
                 window.print();
               }}

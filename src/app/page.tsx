@@ -739,16 +739,6 @@ export default function DashboardPage() {
                             >
                               <Printer className="w-4 h-4" />
                             </Link>
-
-                            {/* Delete Document */}
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteDocument(doc.id, doc.documentNumber)}
-                              title="ลบเอกสาร"
-                              className="p-1.5 rounded hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
                           </div>
                         </td>
                       </tr>

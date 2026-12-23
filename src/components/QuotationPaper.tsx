@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { parseSitePhotos } from '@/lib/photoUtils';
+import { parsePhotoBoard } from '@/lib/photoUtils';
 import { flattenBoqCategories, paginateBoqRows, PrintableBoqRow } from '@/lib/boqPagination';
 
 interface QuotationPaperProps {
@@ -96,11 +96,8 @@ export default function QuotationPaper({
   })();
 
   // Support both live preview (`sitePhotos`) and saved DB revisions (`sitePhotoUrl`)
-  const photos = parseSitePhotos(activeRev?.sitePhotos ?? activeRev?.sitePhotoUrl);
-  const photoPages: string[][] = [];
-  for (let i = 0; i < photos.length; i += 2) {
-    photoPages.push(photos.slice(i, i + 2));
-  }
+  const photoBoard = parsePhotoBoard(activeRev?.sitePhotos ?? activeRev?.sitePhotoUrl);
+  const photoPages = photoBoard.pages;
 
   const paymentLines = (activeRev?.paymentTerms || '').split('\n').filter(Boolean).length;
   const extraPaymentLines = Math.max(0, paymentLines - 2);
@@ -292,38 +289,46 @@ export default function QuotationPaper({
       row.rowTotal > 0;
     const rowStyle = isYellow ? YELLOW_SUBTOTAL_STYLE : undefined;
     const rowBgClass = isYellow ? 'bg-[#fbffcd] font-bold border-b border-black' : 'border-b border-black';
+    const getCellColorStyle = (colIdx: number): React.CSSProperties | undefined => {
+      const c = row.cellColors?.[String(colIdx)];
+      if (!c || (!c.bg && !c.text)) return undefined;
+      return {
+        ...(c.bg ? { backgroundColor: c.bg, WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : {}),
+        ...(c.text ? { color: c.text } : {}),
+      };
+    };
 
     if (row.type === 'single') {
       return (
         <tr key={row.key} className={`align-top ${rowBgClass}`} style={rowStyle}>
-          <td className="border-x border-b border-black p-1 text-center font-mono align-top font-bold">
+          <td style={getCellColorStyle(0)} className="border-x border-b border-black p-1 text-center font-mono align-top font-bold">
             {row.itemCode}
           </td>
-          <td className={`border-r border-b border-black p-1 ${isYellow ? 'text-center' : ''}`}>
-            <div className="font-bold text-black whitespace-pre-line">{row.description}</div>
+          <td style={getCellColorStyle(1)} className={`border-r border-b border-black p-1 ${isYellow ? 'text-center' : ''}`}>
+            <div className={`font-bold whitespace-pre-line ${row.cellColors?.['1']?.text ? '' : 'text-black'}`}>{row.description}</div>
             {row.specification && (
               <div className="text-black whitespace-pre-line pl-2 text-[9px] sm:text-[9.5px] font-normal">
                 {row.specification}
               </div>
             )}
           </td>
-          <td className="border-r border-b border-black p-1 text-center font-mono">
+          <td style={getCellColorStyle(2)} className="border-r border-b border-black p-1 text-center font-mono">
             {row.quantity > 0 ? row.quantity : ''}
           </td>
-          <td className="border-r border-b border-black p-1 text-center font-medium">{row.unit || ''}</td>
-          <td className="border-r border-b border-black p-1 text-right font-mono">
+          <td style={getCellColorStyle(3)} className="border-r border-b border-black p-1 text-center font-medium">{row.unit || ''}</td>
+          <td style={getCellColorStyle(4)} className="border-r border-b border-black p-1 text-right font-mono">
             {row.materialPrice > 0 ? row.materialPrice.toLocaleString('th-TH') : !isYellow && hasNumbers ? '-' : ''}
           </td>
-          <td className="border-r border-b border-black p-1 text-right font-mono">
+          <td style={getCellColorStyle(5)} className="border-r border-b border-black p-1 text-right font-mono">
             {row.materialAmount > 0 ? row.materialAmount.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
           </td>
-          <td className="border-r border-b border-black p-1 text-right font-mono">
+          <td style={getCellColorStyle(6)} className="border-r border-b border-black p-1 text-right font-mono">
             {row.laborPrice > 0 ? row.laborPrice.toLocaleString('th-TH') : !isYellow && hasNumbers ? '-' : ''}
           </td>
-          <td className="border-r border-b border-black p-1 text-right font-mono">
+          <td style={getCellColorStyle(7)} className="border-r border-b border-black p-1 text-right font-mono">
             {row.laborAmount > 0 ? row.laborAmount.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
           </td>
-          <td className="border-r border-b border-black p-1 text-right font-mono font-bold">
+          <td style={getCellColorStyle(8)} className="border-r border-b border-black p-1 text-right font-mono font-bold">
             {row.rowTotal > 0 ? row.rowTotal.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
           </td>
         </tr>
@@ -333,22 +338,23 @@ export default function QuotationPaper({
     if (row.type === 'category') {
       return (
         <tr key={row.key} className={`font-bold align-top ${rowBgClass}`} style={rowStyle}>
-          <td className="border-x border-b border-black p-1 text-center font-mono">{row.itemCode}</td>
+          <td style={getCellColorStyle(0)} className="border-x border-b border-black p-1 text-center font-mono">{row.itemCode}</td>
           <td
+            style={getCellColorStyle(1)}
             colSpan={row.isLongTitle ? 8 : 1}
             className={row.isLongTitle ? 'border-b border-r border-black p-1' : 'border-r border-b border-black p-1'}
           >
-            <div className="font-bold text-black whitespace-pre-line">{row.description}</div>
+            <div className={`font-bold whitespace-pre-line ${row.cellColors?.['1']?.text ? '' : 'text-black'}`}>{row.description}</div>
           </td>
           {!row.isLongTitle && (
             <>
-              <td className="border-r border-b border-black p-1"></td>
-              <td className="border-r border-b border-black p-1"></td>
-              <td className="border-r border-b border-black p-1"></td>
-              <td className="border-r border-b border-black p-1"></td>
-              <td className="border-r border-b border-black p-1"></td>
-              <td className="border-r border-b border-black p-1"></td>
-              <td className="border-r border-b border-black p-1"></td>
+              <td style={getCellColorStyle(2)} className="border-r border-b border-black p-1"></td>
+              <td style={getCellColorStyle(3)} className="border-r border-b border-black p-1"></td>
+              <td style={getCellColorStyle(4)} className="border-r border-b border-black p-1"></td>
+              <td style={getCellColorStyle(5)} className="border-r border-b border-black p-1"></td>
+              <td style={getCellColorStyle(6)} className="border-r border-b border-black p-1"></td>
+              <td style={getCellColorStyle(7)} className="border-r border-b border-black p-1"></td>
+              <td style={getCellColorStyle(8)} className="border-r border-b border-black p-1"></td>
             </>
           )}
         </tr>
@@ -359,10 +365,11 @@ export default function QuotationPaper({
 
     return (
       <tr key={row.key} className={`align-top ${rowBgClass}`} style={rowStyle}>
-        <td className={`border-x border-b border-black p-1 text-center font-mono text-black ${isBoldRow ? 'font-bold' : ''}`}>
+        <td style={getCellColorStyle(0)} className={`border-x border-b border-black p-1 text-center font-mono ${row.cellColors?.['0']?.text ? '' : 'text-black'} ${isBoldRow ? 'font-bold' : ''}`}>
           {row.itemCode}
         </td>
         <td
+          style={getCellColorStyle(1)}
           className={`border-r border-b border-black p-1 ${
             isYellow
               ? 'text-center font-bold'
@@ -374,7 +381,7 @@ export default function QuotationPaper({
           }`}
         >
           <div
-            className={`text-black whitespace-pre-line ${
+            className={`whitespace-pre-line ${row.cellColors?.['1']?.text ? '' : 'text-black'} ${
               isBoldRow ? 'font-bold' : 'font-normal'
             }`}
           >
@@ -386,23 +393,23 @@ export default function QuotationPaper({
             </div>
           )}
         </td>
-        <td className="border-r border-b border-black p-1 text-center font-mono">
+        <td style={getCellColorStyle(2)} className="border-r border-b border-black p-1 text-center font-mono">
           {row.quantity > 0 ? row.quantity : ''}
         </td>
-        <td className="border-r border-b border-black p-1 text-center font-medium">{row.unit || ''}</td>
-        <td className="border-r border-b border-black p-1 text-right font-mono">
+        <td style={getCellColorStyle(3)} className="border-r border-b border-black p-1 text-center font-medium">{row.unit || ''}</td>
+        <td style={getCellColorStyle(4)} className="border-r border-b border-black p-1 text-right font-mono">
           {row.materialPrice > 0 ? row.materialPrice.toLocaleString('th-TH') : !isYellow && hasNumbers ? '-' : ''}
         </td>
-        <td className="border-r border-b border-black p-1 text-right font-mono">
+        <td style={getCellColorStyle(5)} className="border-r border-b border-black p-1 text-right font-mono">
           {row.materialAmount > 0 ? row.materialAmount.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
         </td>
-        <td className="border-r border-b border-black p-1 text-right font-mono">
+        <td style={getCellColorStyle(6)} className="border-r border-b border-black p-1 text-right font-mono">
           {row.laborPrice > 0 ? row.laborPrice.toLocaleString('th-TH') : !isYellow && hasNumbers ? '-' : ''}
         </td>
-        <td className="border-r border-b border-black p-1 text-right font-mono">
+        <td style={getCellColorStyle(7)} className="border-r border-b border-black p-1 text-right font-mono">
           {row.laborAmount > 0 ? row.laborAmount.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
         </td>
-        <td className={`border-r border-b border-black p-1 text-right font-mono ${isBoldRow ? 'font-bold' : 'font-semibold'}`}>
+        <td style={getCellColorStyle(8)} className={`border-r border-b border-black p-1 text-right font-mono ${isBoldRow ? 'font-bold' : 'font-semibold'}`}>
           {row.rowTotal > 0 ? row.rowTotal.toLocaleString('th-TH') : hasNumbers || isYellow ? '-' : ''}
         </td>
       </tr>
@@ -419,20 +426,20 @@ export default function QuotationPaper({
             key={`boq-page-${pageIdx}`}
             className={`print-sheet ${
               pageIdx > 0 ? 'print-break-page' : ''
-            } w-full max-w-[210mm] mx-auto bg-white p-[8mm] sm:p-[10mm] shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-[8mm] print:max-w-none print:w-full flex flex-col justify-start leading-normal text-black box-border min-h-[270mm] sm:min-h-[275mm] print:min-h-0 print:h-auto`}
+            } w-full max-w-[210mm] mx-auto bg-white p-[8mm] sm:p-[10mm] shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-[8mm] print:max-w-none print:w-full flex flex-col justify-start leading-normal text-black box-border min-h-[275mm] print:min-h-[295mm] print:h-[295mm]`}
           >
             <div className="flex-1 flex flex-col">
               {renderHeaderAndInfo(pageNumber)}
 
               {/* Table of BOQ Items */}
-              <table className="w-full border-collapse text-[9.5px] sm:text-[10px] mb-0">
+              <table className="w-full flex-1 border-collapse text-[9.5px] sm:text-[10px] mb-0">
                 {renderTableHeader()}
                 <tbody>
                   {pageSlice.rows.map((row) => renderBoqRow(row))}
 
                   {/* Vertical-line spacer on final page only when there is meaningful space (>= 10mm) */}
                   {pageSlice.isLastPage && pageSlice.spacerHeightMm >= 10 && (
-                    <tr style={{ height: `${pageSlice.spacerHeightMm}mm` }}>
+                    <tr className="h-full" style={{ height: `${pageSlice.spacerHeightMm}mm` }}>
                       <td className="border-x border-black"></td>
                       <td className="border-r border-black"></td>
                       <td className="border-r border-black"></td>
@@ -658,13 +665,28 @@ export default function QuotationPaper({
         );
       })}
 
-      {/* Photo Pages: Rendered sequentially without table frames; 2 photos per page */}
-      {photoPages.map((pagePhotos, photoPageIdx) => {
+      {/* Photo Pages: Rendered using Photo Page Board layout (1 / 2 / 3 / 4 / 6 per page) */}
+      {photoPages.map((photoPage, photoPageIdx) => {
         const pageNumber = boqPages.length + photoPageIdx + 1;
+        const perPage = photoPage.perPage || 2;
+        const gridClass =
+          perPage === 1 || perPage === 2
+            ? 'grid-cols-1'
+            : perPage === 6
+              ? 'grid-cols-3'
+              : 'grid-cols-2';
+        const maxImgHeightClass =
+          perPage === 1
+            ? 'max-h-[195mm]'
+            : perPage === 2
+              ? 'max-h-[92mm]'
+              : perPage === 3 || perPage === 4
+                ? 'max-h-[82mm]'
+                : 'max-h-[56mm]';
         return (
           <div
-            key={`photo-page-${photoPageIdx}`}
-            className="print-sheet print-break-page w-full max-w-[210mm] mx-auto bg-white p-[8mm] sm:p-[10mm] shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-[8mm] print:max-w-none print:w-full flex flex-col justify-start leading-normal text-black box-border"
+            key={photoPage.id || `photo-page-${photoPageIdx}`}
+            className="print-sheet print-break-page w-full max-w-[210mm] mx-auto bg-white p-[8mm] sm:p-[10mm] shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-[8mm] print:max-w-none print:w-full flex flex-col justify-start leading-normal text-black box-border min-h-[275mm] print:min-h-[295mm] print:h-[295mm]"
           >
             {renderHeaderAndInfo(pageNumber)}
 
@@ -672,14 +694,19 @@ export default function QuotationPaper({
               {renderTableHeader()}
             </table>
 
-            <div className="flex-1 flex flex-col items-center justify-start py-3 gap-5">
-              {pagePhotos.map((photoUrl, pIdx) => (
-                <div key={pIdx} className="w-full flex items-center justify-center">
+            <div className={`flex-1 grid ${gridClass} gap-3 py-2 content-start items-start`}>
+              {photoPage.items.map((item, pIdx) => (
+                <div key={item.id || pIdx} className="w-full flex flex-col items-center justify-start gap-1">
                   <img
-                    src={photoUrl}
-                    alt={`ภาพถ่ายประกอบที่ ${photoPageIdx * 2 + pIdx + 1}`}
-                    className="max-h-[96mm] max-w-full object-contain"
+                    src={item.url}
+                    alt={item.caption?.trim() || `ภาพถ่ายประกอบที่ ${pIdx + 1}`}
+                    className={`${maxImgHeightClass} max-w-full object-contain`}
                   />
+                  {item.caption && item.caption.trim() ? (
+                    <div className="text-[9.5px] sm:text-[10px] text-black text-center font-medium leading-snug">
+                      {item.caption.trim()}
+                    </div>
+                  ) : null}
                 </div>
               ))}
             </div>

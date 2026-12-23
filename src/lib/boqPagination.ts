@@ -1,3 +1,5 @@
+import { CellColorMap, decodeBoqItemMeta } from './excelBoqMapper';
+
 export interface PrintableBoqRow {
   key: string;
   type: 'single' | 'category' | 'item';
@@ -17,6 +19,7 @@ export interface PrintableBoqRow {
   laborAmount: number;
   rowTotal: number;
   heightMm: number;
+  cellColors?: CellColorMap;
 }
 
 export interface BoqPageSlice {
@@ -30,10 +33,16 @@ export function formatDescriptionTitle(text: string): string {
   return text.replace(/^\d+(\.\d+)?[\s.\-:]*/, '').trim();
 }
 
+function getVisualLength(text: string): number {
+  if (!text) return 0;
+  // Strip Thai combining marks (above/below vowels & tone marks) so visual width isn't over-counted
+  return text.replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, '').length;
+}
+
 function countWrappedLines(text: string, charsPerLine: number): number {
   if (!text || !text.trim()) return 0;
   return text.split('\n').reduce((sum, line) => {
-    const len = line.trim().length;
+    const len = getVisualLength(line.trim());
     return sum + Math.max(1, Math.ceil(len / charsPerLine));
   }, 0);
 }
@@ -43,10 +52,10 @@ function estimateRowHeightMm(
   specification: string,
   isLongTitle: boolean
 ): number {
-  const descLines = Math.max(1, countWrappedLines(description, isLongTitle ? 62 : 36));
-  const specLines = specification ? countWrappedLines(specification, 36) : 0;
-  // Base vertical padding (~2.0mm) + ~4.0mm per visual line at 9.5px-10px print font
-  return Math.round((2.0 + (descLines + specLines) * 4.0) * 10) / 10;
+  const descLines = Math.max(1, countWrappedLines(description, isLongTitle ? 72 : 46));
+  const specLines = specification ? countWrappedLines(specification, 46) : 0;
+  // Base vertical padding (~2.0mm) + ~3.8mm per visual line at 9.5px-10px print font
+  return Math.round((2.0 + (descLines + specLines) * 3.8) * 10) / 10;
 }
 
 function isSubtotalDesc(text: string): boolean {
@@ -159,6 +168,7 @@ export function flattenBoqCategories(categories: any[]): {
         laborAmount: lAmt,
         rowTotal,
         heightMm: estimateRowHeightMm(displayDesc, spec, false),
+        cellColors: decodeBoqItemMeta(it.notes).cellColors,
       });
       return;
     }
@@ -214,6 +224,7 @@ export function flattenBoqCategories(categories: any[]): {
         laborAmount: lAmt,
         rowTotal,
         heightMm: estimateRowHeightMm(headingText, spec, false),
+        cellColors: decodeBoqItemMeta(it.notes).cellColors,
       });
     } else {
       // Category heading row
@@ -235,6 +246,7 @@ export function flattenBoqCategories(categories: any[]): {
         laborAmount: 0,
         rowTotal: 0,
         heightMm: estimateRowHeightMm(headingText, '', isLongTitle),
+        cellColors: decodeBoqItemMeta(items[0]?.notes).catColors,
       });
     }
 
@@ -327,6 +339,7 @@ export function flattenBoqCategories(categories: any[]): {
         laborAmount: lAmt,
         rowTotal,
         heightMm: estimateRowHeightMm(displayDesc, spec, false),
+        cellColors: decodeBoqItemMeta(it.notes).cellColors,
       });
     });
   });
@@ -352,13 +365,13 @@ export function paginateBoqRows(
   const extraPaymentLines = Math.max(0, options?.extraPaymentLines || 0);
   const hasDiscountRow = Boolean(options?.hasDiscountRow);
 
-  // Calibrated for A4 (297mm) with 10mm page margins
-  // Continuation page: Header (~30) + Info (~28) + Thead (~15) + Continue bar (~7) + safety (~20) => ~176mm body
-  const CONTINUATION_CAPACITY_MM = 176;
-  // Last page (or single page): Header + Info + Thead + Subtotal + Totals (4 rows) + Remarks + Signatures => ~114mm body
+  // Calibrated for A4 (297mm) with 8-10mm page margins
+  // Continuation page: Header + Info + Thead => ~198mm body
+  const CONTINUATION_CAPACITY_MM = 198;
+  // Last page (or single page): Header + Info + Thead + Subtotal + Totals (4 rows) + Remarks + Signatures => ~124mm body
   const LAST_PAGE_CAPACITY_MM = Math.max(
-    55,
-    114 - (hasDiscountRow ? 5.5 : 0) - extraPaymentLines * 4.5
+    60,
+    124 - (hasDiscountRow ? 5.5 : 0) - extraPaymentLines * 4.5
   );
 
   const sumHeight = (list: PrintableBoqRow[]) =>

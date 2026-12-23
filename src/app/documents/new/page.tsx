@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { Header } from '@/components/Header';
 import { calculateDocumentTotals } from '@/lib/calculations';
-import { serializeSitePhotos } from '@/lib/photoUtils';
+import { PhotoBoardData, serializePhotoBoard } from '@/lib/photoUtils';
+import { PhotoPageBoard } from '@/components/PhotoPageBoard';
 import {
   FileText,
   Plus,
@@ -161,7 +162,7 @@ function NewDocumentForm() {
   const [attnName, setAttnName] = useState('ผู้จัดการฝ่ายวิศวกรรม');
   const [contactPerson, setContactPerson] = useState('');
   const [contactPhone, setContactPhone] = useState('');
-  const [sitePhotos, setSitePhotos] = useState<string[]>([]);
+  const [photoBoard, setPhotoBoard] = useState<PhotoBoardData>({ pages: [] });
   const [internalRefs, setInternalRefs] = useState<InternalRefData>({ images: [], notes: [] });
   const [showInternalRef, setShowInternalRef] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -180,57 +181,6 @@ function NewDocumentForm() {
   // Sheet view: spreadsheet entry vs. company-format paper preview
   const [sheetView, setSheetView] = useState<'edit' | 'preview'>('edit');
   const [companySettings, setCompanySettings] = useState<any>(null);
-
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
-
-    for (const file of files) {
-      if (file.size > 4 * 1024 * 1024) {
-        alert(`ไฟล์รูปภาพ "${file.name}" มีขนาดเกิน 4 MB กรุณาเลือกรูปภาพขนาดไม่เกิน 4 MB`);
-        e.target.value = '';
-        return;
-      }
-    }
-
-    setUploadingPhoto(true);
-    try {
-      const uploadedUrls: string[] = [];
-      for (const file of files) {
-        const formData = new FormData();
-        formData.append('file', file);
-        const res = await fetch('/api/upload', {
-          method: 'POST',
-          body: formData,
-        });
-        if (res.status === 413) {
-          alert(`ไฟล์ "${file.name}" มีขนาดใหญ่เกินกว่าที่เซิร์ฟเวอร์รองรับ (ไม่เกิน 4 MB)`);
-          continue;
-        }
-        const data = await res.json();
-        if (res.ok && data.url) {
-          uploadedUrls.push(data.url);
-        } else {
-          alert(data.error || `อัปโหลดรูป "${file.name}" ไม่สำเร็จ`);
-        }
-      }
-
-      if (uploadedUrls.length > 0) {
-        setSitePhotos((prev) => [...prev, ...uploadedUrls]);
-      } else {
-        alert('อัปโหลดรูปภาพล้มเหลว');
-      }
-    } catch {
-      alert('เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ');
-    } finally {
-      setUploadingPhoto(false);
-      e.target.value = '';
-    }
-  };
-
-  const removePhoto = (idxToRemove: number) => {
-    setSitePhotos((prev) => prev.filter((_, idx) => idx !== idxToRemove));
-  };
 
   const handleAttachmentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -798,7 +748,7 @@ function NewDocumentForm() {
     totalBeforeVat: totals.totalBeforeVat,
     vatAmount: totals.vatAmount,
     grandTotal: totals.grandTotal,
-    sitePhotos: serializeSitePhotos(sitePhotos),
+    sitePhotos: serializePhotoBoard(photoBoard),
     categories: categories.map((cat, catIdx) => ({
       id: `preview-cat-${catIdx}`,
       itemCode: cat.itemCode,
@@ -845,7 +795,7 @@ function NewDocumentForm() {
         attnName: attnName.trim() || null,
         contactPerson: contactPerson.trim() || null,
         contactPhone: contactPhone.trim() || null,
-        sitePhotoUrl: serializeSitePhotos(sitePhotos),
+        sitePhotoUrl: serializePhotoBoard(photoBoard),
         internalRefs: serializeInternalRefs(internalRefs),
         attachmentUrl: attachmentUrl.trim() || null,
         attachmentName: attachmentName.trim() || null,
@@ -907,7 +857,7 @@ function NewDocumentForm() {
     selectedCustomerId ||
     selectedProjectId ||
     isCustomDocNumber ||
-    sitePhotos.length > 0 ||
+    photoBoard.pages.some((p) => p.items.length > 0) ||
     attachmentUrl ||
     notes.trim() ||
     excelRows.some((r) => r.description.trim() || r.quantity || r.materialPrice || r.laborPrice) ||
@@ -1051,16 +1001,6 @@ function NewDocumentForm() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 px-2 py-1.5">
-              {creationMode === 'table' && sheetView === 'edit' && (
-                <button
-                  type="button"
-                  onClick={() => setShowExcelModal(true)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white hover:bg-emerald-50 text-emerald-800 text-[11px] font-semibold border border-emerald-300 transition"
-                >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-                  นำเข้าจาก Excel
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => setShowInternalRef((prev) => !prev)}
@@ -1723,76 +1663,8 @@ function NewDocumentForm() {
             </div>
           </div>
 
-          {/* Photo attachment section */}
-          <div className="pt-4 border-t border-slate-100">
-            <h4 className="font-bold text-xs text-slate-800 uppercase tracking-wider mb-2 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <Camera className="w-3.5 h-3.5 text-blue-600" />
-                รูปภาพประกอบหน้างาน / อุปกรณ์ (แนบได้หลายรูป)
-              </span>
-              {sitePhotos.length > 0 && (
-                <span className="text-[11px] font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
-                  แนบแล้ว {sitePhotos.length} รูป
-                </span>
-              )}
-            </h4>
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition">
-                <Upload className="w-3.5 h-3.5" />
-                <span>{uploadingPhoto ? 'กำลังอัปโหลด...' : '+ เลือกรูปภาพจากเครื่อง (เลือกได้หลายรูป)'}</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  disabled={uploadingPhoto}
-                  onChange={handlePhotoUpload}
-                  className="hidden"
-                />
-              </label>
-
-              {sitePhotos.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSitePhotos([])}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>ลบรูปทั้งหมด</span>
-                </button>
-              )}
-
-              <span className="text-[11px] text-slate-400">
-                รองรับไฟล์ JPG, PNG, WebP แนบได้หลายรูปพร้อมกัน (ขนาดไฟล์ละไม่เกิน 4 MB) เพื่อแสดงในใบเสนอราคาและเอกสารแนบ
-              </span>
-            </div>
-
-            {sitePhotos.length > 0 && (
-              <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                {sitePhotos.map((url, idx) => (
-                  <div key={idx} className="relative group bg-slate-50 p-2 rounded-xl border border-slate-200 shadow-2xs hover:shadow-sm transition">
-                    <div className="w-full h-28 rounded-lg overflow-hidden bg-white border border-slate-200 flex items-center justify-center">
-                      <img
-                        src={url}
-                        alt={`รูปภาพประกอบ ${idx + 1}`}
-                        className="w-full h-full object-contain"
-                      />
-                    </div>
-                    <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-600 px-0.5">
-                      <span className="font-semibold text-slate-700">รูปที่ {idx + 1}</span>
-                      <button
-                        type="button"
-                        onClick={() => removePhoto(idx)}
-                        className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
-                        title="ลบรูปนี้"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          {/* Photo Page Board */}
+          <PhotoPageBoard value={photoBoard} onChange={setPhotoBoard} />
         </div>
         </>
         )}

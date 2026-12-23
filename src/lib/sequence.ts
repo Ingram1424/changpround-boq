@@ -99,31 +99,8 @@ export async function getNextAvailableDocumentNumber(
 
   let nextSeq = 1;
   if (usedNumbers.size > 0) {
-    const nums = Array.from(usedNumbers);
-    const min = Math.min(...nums);
-    const max = Math.max(...nums);
-
-    if (min > 10) {
-      // Sequence with a starting offset (e.g. legacy documents like CP-67-112)
-      let foundGap = false;
-      for (let i = min; i <= max; i++) {
-        if (!usedNumbers.has(i)) {
-          nextSeq = i;
-          foundGap = true;
-          break;
-        }
-      }
-      if (!foundGap) {
-        nextSeq = max + 1;
-      }
-    } else {
-      // Normal sequence starting from 1 (fills gaps sequentially: 1, 2, 3...)
-      let i = 1;
-      while (usedNumbers.has(i)) {
-        i++;
-      }
-      nextSeq = i;
-    }
+    const max = Math.max(...Array.from(usedNumbers));
+    nextSeq = max + 1;
   } else {
     nextSeq = 1;
   }

@@ -591,15 +591,39 @@ export default function DocumentDetailPage() {
                 : 'แก้ไขเอกสาร (รัน Rev ใหม่)'}
             </Link>
 
-            {/* Compare Revisions */}
-            {(document.revisions || []).length > 1 && (
-              <Link
-                href={`/documents/${id}/compare?revA=${document.revisions[1].id}&revB=${document.revisions[0].id}`}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-300"
+            {/* Delete Draft Only (3-step confirmation) */}
+            {['DRAFT', 'IN_PROGRESS'].includes(document.status) && (
+              <button
+                type="button"
+                disabled={actionLoading}
+                onClick={async () => {
+                  const label = `${document.documentNumber} - ${document.title || ''}`.trim();
+                  if (!confirm(`[รอบที่ 1/3] คุณต้องการลบเอกสารร่าง "${label}" ใช่หรือไม่?`)) return;
+                  if (!confirm(`[รอบที่ 2/3] ยืนยันอีกครั้ง: ข้อมูลรายการ BOQ และไฟล์แนบของเอกสารนี้จะถูกลบทั้งหมด`)) return;
+                  if (!confirm(`[รอบที่ 3/3 - ลบถาวร] ยืนยันครั้งสุดท้ายเพื่อลบเอกสาร "${document.documentNumber}" ออกจากระบบถาวร`)) return;
+
+                  setActionLoading(true);
+                  try {
+                    const res = await fetch(`/api/documents/${id}`, { method: 'DELETE' });
+                    const data = await res.json();
+                    if (res.ok && data.success) {
+                      alert(`ลบเอกสาร ${document.documentNumber} เรียบร้อยแล้ว`);
+                      router.push('/documents');
+                    } else {
+                      alert(data.error || 'ไม่สามารถลบเอกสารได้');
+                    }
+                  } catch {
+                    alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+                  } finally {
+                    setActionLoading(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold border border-rose-300 shadow-xs transition disabled:opacity-50"
+                title="ลบเอกสารร่าง (ยืนยัน 3 รอบ)"
               >
-                <History className="w-4 h-4 text-slate-500" />
-                เปรียบเทียบ Revision
-              </Link>
+                <Trash2 className="w-4 h-4" />
+                <span>ลบเอกสารร่าง</span>
+              </button>
             )}
 
             {/* Print / PDF Actions */}

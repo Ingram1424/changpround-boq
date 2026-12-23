@@ -1,5 +1,35 @@
 import { ExcelBoqRow, createEmptyExcelRow } from '@/components/ExcelBoqGrid';
 
+export type CellColorMap = Record<string, { bg?: string; text?: string }>;
+
+const META_PREFIX = '__BOQ_META__:';
+
+export function encodeBoqItemMeta(meta: { cellColors?: CellColorMap; catColors?: CellColorMap }): string {
+  const hasCell = meta.cellColors && Object.keys(meta.cellColors).length > 0;
+  const hasCat = meta.catColors && Object.keys(meta.catColors).length > 0;
+  if (!hasCell && !hasCat) return '';
+  return `${META_PREFIX}${JSON.stringify({
+    ...(hasCell ? { cellColors: meta.cellColors } : {}),
+    ...(hasCat ? { catColors: meta.catColors } : {}),
+  })}`;
+}
+
+export function decodeBoqItemMeta(notes?: string | null): {
+  cellColors?: CellColorMap;
+  catColors?: CellColorMap;
+} {
+  if (!notes || !notes.startsWith(META_PREFIX)) return {};
+  try {
+    const parsed = JSON.parse(notes.slice(META_PREFIX.length));
+    return {
+      cellColors: parsed?.cellColors,
+      catColors: parsed?.catColors,
+    };
+  } catch {
+    return {};
+  }
+}
+
 export interface MappedBoqItem {
   id?: string;
   itemNo: number;
@@ -56,7 +86,8 @@ function buildBoqItem(
   description: string,
   row: ExcelBoqRow,
   defaultQty = 0,
-  itemCode?: string
+  itemCode?: string,
+  catColors?: CellColorMap
 ): MappedBoqItem {
   const resolvedCode = itemCode !== undefined ? itemCode : (row.itemCode ?? '').trim();
   const isSubtotal = isSubtotalDescription(description, resolvedCode);
@@ -81,7 +112,7 @@ function buildBoqItem(
     laborAmount: lAmt,
     unitPrice,
     amount,
-    notes: '',
+    notes: encodeBoqItemMeta({ cellColors: row.cellColors, catColors }),
   };
 }
 
@@ -169,21 +200,23 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
     }
 
     const items: MappedBoqItem[] = [];
-    if (
+    const catHasSelfPrices =
       g.catRow &&
-      (parseNum(g.catRow.materialPrice) > 0 || parseNum(g.catRow.laborPrice) > 0)
-    ) {
+      (parseNum(g.catRow.materialPrice) > 0 || parseNum(g.catRow.laborPrice) > 0);
+    if (catHasSelfPrices && g.catRow) {
       items.push(buildBoqItem(1, catName, g.catRow, 0, catCode));
     }
 
-    g.subItems.forEach((sub) => {
+    g.subItems.forEach((sub, sIdx) => {
       const subCode = (sub.itemCode ?? '').trim();
       const isSubSum = isSubtotalDescription(sub.description, subCode);
       const formattedDesc =
         subCode || isSubSum
           ? stripSubItemDash(sub.description) || sub.description.trim()
           : sub.description.trim();
-      items.push(buildBoqItem(items.length + 1, formattedDesc, sub, 0, subCode));
+      const attachCatColors =
+        !catHasSelfPrices && sIdx === 0 ? g.catRow?.cellColors : undefined;
+      items.push(buildBoqItem(items.length + 1, formattedDesc, sub, 0, subCode, attachCatColors));
     });
 
     return {
@@ -233,6 +266,7 @@ export function categoriesToExcelRows(
       const fullDesc = [catTitle || it.description || '', it.specification?.trim() || '']
         .filter(Boolean)
         .join('\n');
+      const meta = decodeBoqItemMeta(it.notes);
 
       rows.push({
         id: nextId(),
@@ -243,6 +277,7 @@ export function categoriesToExcelRows(
         quantity: it.quantity ? String(it.quantity) : '',
         materialPrice: it.materialPrice ? String(it.materialPrice) : '',
         laborPrice: it.laborPrice ? String(it.laborPrice) : '',
+        ...(meta.cellColors ? { cellColors: meta.cellColors } : {}),
       });
     } else {
       const firstIsSelfHeader =
@@ -252,6 +287,8 @@ export function categoriesToExcelRows(
         items[0].description?.trim() === catTitle;
 
       const headerIt = firstIsSelfHeader ? items[0] : null;
+      const firstMeta = decodeBoqItemMeta(items[0]?.notes);
+      const headerColors = firstIsSelfHeader ? firstMeta.cellColors : firstMeta.catColors;
 
       rows.push({
         id: nextId(),
@@ -262,6 +299,7 @@ export function categoriesToExcelRows(
         quantity: headerIt?.quantity ? String(headerIt.quantity) : '',
         materialPrice: headerIt?.materialPrice ? String(headerIt.materialPrice) : '',
         laborPrice: headerIt?.laborPrice ? String(headerIt.laborPrice) : '',
+        ...(headerColors ? { cellColors: headerColors } : {}),
       });
 
       const subItemsList = firstIsSelfHeader ? items.slice(1) : items;
@@ -270,6 +308,7 @@ export function categoriesToExcelRows(
           .filter(Boolean)
           .join('\n');
         const subCode = (it.itemCode ?? '').trim();
+        const meta = decodeBoqItemMeta(it.notes);
 
         rows.push({
           id: nextId(),
@@ -283,6 +322,7 @@ export function categoriesToExcelRows(
           quantity: it.quantity ? String(it.quantity) : '',
           materialPrice: it.materialPrice ? String(it.materialPrice) : '',
           laborPrice: it.laborPrice ? String(it.laborPrice) : '',
+          ...(meta.cellColors ? { cellColors: meta.cellColors } : {}),
         });
       }
     }

@@ -16,6 +16,8 @@ import {
   Download,
   Calculator,
   Check,
+  PaintBucket,
+  GripVertical,
 } from 'lucide-react';
 
 export interface ExcelBoqRow {
@@ -27,6 +29,7 @@ export interface ExcelBoqRow {
   quantity: string; // keep as string while editing for natural Excel typing
   materialPrice: string;
   laborPrice: string;
+  cellColors?: Record<string, { bg?: string; text?: string }>;
 }
 
 interface ExcelBoqGridProps {
@@ -122,6 +125,12 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
   const [isDragging, setIsDragging] = useState(false);
   const [copiedSum, setCopiedSum] = useState(false);
   const [focusedNumericCell, setFocusedNumericCell] = useState<string | null>(null);
+  const [dragRowIdx, setDragRowIdx] = useState<number | null>(null);
+  const [dragOverRowIdx, setDragOverRowIdx] = useState<number | null>(null);
+  const [openColorMenu, setOpenColorMenu] = useState<'bg' | 'text' | null>(null);
+  const [lastBgColor, setLastBgColor] = useState<string>('#fef08a');
+  const [lastTextColor, setLastTextColor] = useState<string>('#dc2626');
+  const colorToolbarRef = useRef<HTMLDivElement | null>(null);
   const [isTopToolbarHidden, setIsTopToolbarHidden] = useState(false);
   const [isTableInView, setIsTableInView] = useState(true);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
@@ -910,15 +919,183 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleCopyAllToClipboard}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-white hover:bg-emerald-50 text-[#107c41] text-xs font-semibold border border-[#107c41]/30 transition"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Copy ไปวางใน Excel
-          </button>
+        <div ref={colorToolbarRef} className="relative flex items-center gap-1.5">
+          {/* Fill Color (ถังสี) */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenColorMenu((prev) => (prev === 'bg' ? null : 'bg'))}
+              title="สีพื้นหลัง (ไฮไลต์ช่องที่เลือก)"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-300 transition"
+            >
+              <PaintBucket className="w-3.5 h-3.5 text-slate-700" />
+              <span
+                className="w-3.5 h-1.5 rounded-xs border border-slate-300"
+                style={{ backgroundColor: lastBgColor }}
+              />
+              <span className="hidden sm:inline">ไฮไลต์</span>
+            </button>
+            {openColorMenu === 'bg' && (
+              <div className="absolute right-0 mt-1.5 w-52 bg-white rounded-xl border border-slate-200 shadow-xl p-2.5 z-50 space-y-2">
+                <div className="text-[11px] font-bold text-slate-700">สีพื้นหลัง (ไฮไลต์)</div>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {[
+                    { hex: '#fbffcd', name: 'เหลืองอ่อน' },
+                    { hex: '#fef08a', name: 'เหลือง' },
+                    { hex: '#dcfce7', name: 'เขียวอ่อน' },
+                    { hex: '#dbeafe', name: 'ฟ้าอ่อน' },
+                    { hex: '#fed7aa', name: 'ส้มอ่อน' },
+                    { hex: '#fce7f3', name: 'ชมพูอ่อน' },
+                    { hex: '#ede9fe', name: 'ม่วงอ่อน' },
+                    { hex: '#fee2e2', name: 'แดงอ่อน' },
+                    { hex: '#f1f5f9', name: 'เทาอ่อน' },
+                    { hex: '#cbd5e1', name: 'เทา' },
+                  ].map((c) => (
+                    <button
+                      key={c.hex}
+                      type="button"
+                      title={c.name}
+                      onClick={() => {
+                        setLastBgColor(c.hex);
+                        const minR = selectionBounds ? selectionBounds.minRow : activeCell.row;
+                        const maxR = selectionBounds ? selectionBounds.maxRow : activeCell.row;
+                        const minC = selectionBounds ? selectionBounds.minCol : activeCell.col;
+                        const maxC = selectionBounds ? selectionBounds.maxCol : activeCell.col;
+                        const next = rows.map((r, rI) => {
+                          if (rI < minR || rI > maxR) return r;
+                          const nextColors = { ...(r.cellColors || {}) };
+                          for (let cI = minC; cI <= maxC; cI++) {
+                            nextColors[String(cI)] = { ...(nextColors[String(cI)] || {}), bg: c.hex };
+                          }
+                          return { ...r, cellColors: nextColors };
+                        });
+                        onChange(next);
+                        setOpenColorMenu(null);
+                      }}
+                      className="w-7 h-7 rounded-md border border-slate-300 hover:scale-110 transition"
+                      style={{ backgroundColor: c.hex }}
+                    />
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const minR = selectionBounds ? selectionBounds.minRow : activeCell.row;
+                    const maxR = selectionBounds ? selectionBounds.maxRow : activeCell.row;
+                    const minC = selectionBounds ? selectionBounds.minCol : activeCell.col;
+                    const maxC = selectionBounds ? selectionBounds.maxCol : activeCell.col;
+                    const next = rows.map((r, rI) => {
+                      if (rI < minR || rI > maxR) return r;
+                      const nextColors = { ...(r.cellColors || {}) };
+                      for (let cI = minC; cI <= maxC; cI++) {
+                        if (nextColors[String(cI)]) {
+                          const { bg: _bg, ...rest } = nextColors[String(cI)];
+                          if (Object.keys(rest).length === 0) delete nextColors[String(cI)];
+                          else nextColors[String(cI)] = rest;
+                        }
+                      }
+                      return { ...r, cellColors: Object.keys(nextColors).length > 0 ? nextColors : undefined };
+                    });
+                    onChange(next);
+                    setOpenColorMenu(null);
+                  }}
+                  className="w-full py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold text-slate-600 transition"
+                >
+                  ไม่มีสี (ล้างไฮไลต์)
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Text Color (ตัว A) */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenColorMenu((prev) => (prev === 'text' ? null : 'text'))}
+              title="สีตัวอักษร (ช่องที่เลือก)"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-300 transition"
+            >
+              <span className="font-serif font-extrabold text-sm leading-none" style={{ color: lastTextColor }}>
+                A
+              </span>
+              <span
+                className="w-3.5 h-1 rounded-xs"
+                style={{ backgroundColor: lastTextColor }}
+              />
+            </button>
+            {openColorMenu === 'text' && (
+              <div className="absolute right-0 mt-1.5 w-48 bg-white rounded-xl border border-slate-200 shadow-xl p-2.5 z-50 space-y-2">
+                <div className="text-[11px] font-bold text-slate-700">สีตัวอักษร</div>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {[
+                    { hex: '#dc2626', name: 'แดง' },
+                    { hex: '#2563eb', name: 'น้ำเงิน' },
+                    { hex: '#15803d', name: 'เขียว' },
+                    { hex: '#ea580c', name: 'ส้ม' },
+                    { hex: '#7e22ce', name: 'ม่วง' },
+                    { hex: '#be185d', name: 'ชมพูเข้ม' },
+                    { hex: '#0f766e', name: 'เขียวมิ้นท์' },
+                    { hex: '#b45309', name: 'น้ำตาล' },
+                    { hex: '#475569', name: 'เทา' },
+                    { hex: '#000000', name: 'ดำ' },
+                  ].map((c) => (
+                    <button
+                      key={c.hex}
+                      type="button"
+                      title={c.name}
+                      onClick={() => {
+                        setLastTextColor(c.hex);
+                        const minR = selectionBounds ? selectionBounds.minRow : activeCell.row;
+                        const maxR = selectionBounds ? selectionBounds.maxRow : activeCell.row;
+                        const minC = selectionBounds ? selectionBounds.minCol : activeCell.col;
+                        const maxC = selectionBounds ? selectionBounds.maxCol : activeCell.col;
+                        const next = rows.map((r, rI) => {
+                          if (rI < minR || rI > maxR) return r;
+                          const nextColors = { ...(r.cellColors || {}) };
+                          for (let cI = minC; cI <= maxC; cI++) {
+                            nextColors[String(cI)] = { ...(nextColors[String(cI)] || {}), text: c.hex };
+                          }
+                          return { ...r, cellColors: nextColors };
+                        });
+                        onChange(next);
+                        setOpenColorMenu(null);
+                      }}
+                      className="w-7 h-7 rounded-md border border-slate-300 hover:scale-110 transition flex items-center justify-center font-bold text-xs bg-white"
+                      style={{ color: c.hex }}
+                    >
+                      A
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const minR = selectionBounds ? selectionBounds.minRow : activeCell.row;
+                    const maxR = selectionBounds ? selectionBounds.maxRow : activeCell.row;
+                    const minC = selectionBounds ? selectionBounds.minCol : activeCell.col;
+                    const maxC = selectionBounds ? selectionBounds.maxCol : activeCell.col;
+                    const next = rows.map((r, rI) => {
+                      if (rI < minR || rI > maxR) return r;
+                      const nextColors = { ...(r.cellColors || {}) };
+                      for (let cI = minC; cI <= maxC; cI++) {
+                        if (nextColors[String(cI)]) {
+                          const { text: _text, ...rest } = nextColors[String(cI)];
+                          if (Object.keys(rest).length === 0) delete nextColors[String(cI)];
+                          else nextColors[String(cI)] = rest;
+                        }
+                      }
+                      return { ...r, cellColors: Object.keys(nextColors).length > 0 ? nextColors : undefined };
+                    });
+                    onChange(next);
+                    setOpenColorMenu(null);
+                  }}
+                  className="w-full py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold text-slate-600 transition"
+                >
+                  อัตโนมัติ (สีดำปกติ)
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -1093,13 +1270,24 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
               };
 
               const cellSelectionStyle = (cIdx: number): React.CSSProperties | undefined => {
-                if (!selectionBounds?.isMulti || !isInRange(cIdx)) return undefined;
-                const shadows: string[] = [];
-                if (rIdx === selectionBounds.minRow) shadows.push('inset 0 2px 0 0 #107c41');
-                if (rIdx === selectionBounds.maxRow) shadows.push('inset 0 -2px 0 0 #107c41');
-                if (cIdx === selectionBounds.minCol) shadows.push('inset 2px 0 0 0 #107c41');
-                if (cIdx === selectionBounds.maxCol) shadows.push('inset -2px 0 0 0 #107c41');
-                return shadows.length > 0 ? { boxShadow: shadows.join(', ') } : undefined;
+                const c = row.cellColors?.[String(cIdx)];
+                const base: React.CSSProperties = {};
+                if (c?.bg) base.backgroundColor = c.bg;
+                if (c?.text) base.color = c.text;
+                if (selectionBounds?.isMulti && isInRange(cIdx)) {
+                  const shadows: string[] = [];
+                  if (rIdx === selectionBounds.minRow) shadows.push('inset 0 2px 0 0 #107c41');
+                  if (rIdx === selectionBounds.maxRow) shadows.push('inset 0 -2px 0 0 #107c41');
+                  if (cIdx === selectionBounds.minCol) shadows.push('inset 2px 0 0 0 #107c41');
+                  if (cIdx === selectionBounds.maxCol) shadows.push('inset -2px 0 0 0 #107c41');
+                  if (shadows.length > 0) base.boxShadow = shadows.join(', ');
+                }
+                return Object.keys(base).length > 0 ? base : undefined;
+              };
+
+              const cellTextStyle = (cIdx: number): React.CSSProperties | undefined => {
+                const t = row.cellColors?.[String(cIdx)]?.text;
+                return t ? { color: t } : undefined;
               };
 
               const isYellow = comp.isSubtotal;
@@ -1107,15 +1295,42 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
               const hasAnyRowValue =
                 comp.q > 0 || comp.mp > 0 || comp.lp > 0 || comp.mAmt > 0 || comp.lAmt > 0 || comp.total > 0;
 
+              const isDragTarget = dragOverRowIdx === rIdx && dragRowIdx !== null && dragRowIdx !== rIdx;
+              const dragBorderClass = isDragTarget
+                ? dragRowIdx! < rIdx
+                  ? 'border-b-2 border-b-[#107c41]'
+                  : 'border-t-2 border-t-[#107c41]'
+                : '';
+
               return (
                 <tr
                   key={row.id}
+                  onDragOver={(e) => {
+                    if (dragRowIdx === null) return;
+                    e.preventDefault();
+                    setDragOverRowIdx(rIdx);
+                  }}
+                  onDrop={(e) => {
+                    if (dragRowIdx === null) return;
+                    e.preventDefault();
+                    if (dragRowIdx !== rIdx) {
+                      const next = [...rows];
+                      const [moved] = next.splice(dragRowIdx, 1);
+                      next.splice(rIdx, 0, moved);
+                      onChange(next);
+                      setActiveCell({ row: rIdx, col: activeCell.col });
+                    }
+                    setDragRowIdx(null);
+                    setDragOverRowIdx(null);
+                  }}
                   onContextMenu={(e) => {
                     e.preventDefault();
                     setActiveCell({ row: rIdx, col: activeCell.col });
                     setContextMenu({ x: e.clientX, y: e.clientY, rowIndex: rIdx });
                   }}
-                  className={`border-b border-slate-200 ${
+                  className={`border-b border-slate-200 ${dragBorderClass} ${
+                    dragRowIdx === rIdx ? 'opacity-50' : ''
+                  } ${
                     isYellow
                       ? 'bg-[#fbffcd] font-bold'
                       : isCat
@@ -1123,17 +1338,33 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                         : 'bg-white'
                   } hover:bg-blue-50/20`}
                 >
-                  {/* Excel Row Number Header */}
+                  {/* Excel Row Number Header (Draggable handle + click to select row) */}
                   <td
-                    onClick={() => focusCell(rIdx, 1)}
-                    title="คลิกขวาเพื่อแทรก/ลบแถว"
-                    className={`border-r border-slate-300 text-center font-mono text-[11px] cursor-pointer ${
+                    draggable
+                    onDragStart={(e) => {
+                      setDragRowIdx(rIdx);
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', String(rIdx));
+                    }}
+                    onDragEnd={() => {
+                      setDragRowIdx(null);
+                      setDragOverRowIdx(null);
+                    }}
+                    onClick={() => {
+                      setActiveCell({ row: rIdx, col: 0 });
+                      setSelectionRange({ startRow: rIdx, startCol: 0, endRow: rIdx, endCol: 8 });
+                    }}
+                    title="ลากเพื่อสลับตำแหน่งแถว | คลิกเพื่อเลือกทั้งแถว | คลิกขวาเพื่อแทรก/ลบ"
+                    className={`border-r border-slate-300 text-center font-mono text-[11px] cursor-grab active:cursor-grabbing select-none ${
                       isRowActive
                         ? 'bg-[#d3e8da] text-[#0c6132] font-bold'
                         : 'bg-[#f1f3f5] text-slate-500'
                     }`}
                   >
-                    {rIdx + 1}
+                    <span className="inline-flex items-center justify-center gap-0.5">
+                      <GripVertical className="w-2.5 h-2.5 opacity-45 shrink-0" />
+                      <span>{rIdx + 1}</span>
+                    </span>
                   </td>
 
                   {/* Col A: Items (Editable/Deletable Item Number e.g. 1, 1.1, 1.2, or blank) */}
@@ -1159,6 +1390,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       onChange={(e) => updateRowField(rIdx, 'itemCode', e.target.value)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 0)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 0)}
+                      style={cellTextStyle(0)}
                       placeholder=""
                       className={`w-full h-full px-1 py-1.5 text-center bg-transparent outline-none text-xs ${
                         isCat ? 'font-bold text-slate-900' : 'font-semibold text-slate-700'
@@ -1183,6 +1415,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       onChange={(e) => updateRowField(rIdx, 'description', e.target.value)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 1)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 1)}
+                      style={cellTextStyle(1)}
                       placeholder={
                         isCat
                           ? 'พิมพ์ชื่อหัวข้อหลัก...'
@@ -1218,6 +1451,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       onChange={(e) => updateRowField(rIdx, 'quantity', e.target.value)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 2)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 2)}
+                      style={cellTextStyle(2)}
                       className="w-full h-full px-1.5 py-1.5 text-center font-mono bg-transparent outline-none text-xs"
                     />
                   </td>
@@ -1239,6 +1473,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       onChange={(e) => updateRowField(rIdx, 'unit', e.target.value)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 3)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 3)}
+                      style={cellTextStyle(3)}
                       placeholder=""
                       className="w-full h-full px-1.5 py-1.5 text-center bg-transparent outline-none text-xs"
                     />
@@ -1280,6 +1515,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 4)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 4)}
                       placeholder=""
+                      style={cellTextStyle(4)}
                       className="w-full h-full px-1.5 py-1.5 text-right font-mono bg-transparent outline-none text-xs"
                     />
                   </td>
@@ -1302,6 +1538,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       value={comp.mAmt > 0 ? formatMoney(comp.mAmt) : hasAnyRowValue || isYellow ? '-' : ''}
                       onFocus={() => handleCellFocus(rIdx, 5)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 5)}
+                      style={cellTextStyle(5)}
                       className={`w-full h-full px-1.5 py-1.5 text-right font-mono text-slate-700 bg-transparent outline-none cursor-cell text-xs select-none ${isYellow ? 'font-bold text-slate-950' : ''}`}
                     />
                   </td>
@@ -1342,6 +1579,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 6)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 6)}
                       placeholder=""
+                      style={cellTextStyle(6)}
                       className="w-full h-full px-1.5 py-1.5 text-right font-mono bg-transparent outline-none text-xs"
                     />
                   </td>
@@ -1364,6 +1602,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       value={comp.lAmt > 0 ? formatMoney(comp.lAmt) : hasAnyRowValue || isYellow ? '-' : ''}
                       onFocus={() => handleCellFocus(rIdx, 7)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 7)}
+                      style={cellTextStyle(7)}
                       className={`w-full h-full px-1.5 py-1.5 text-right font-mono text-slate-700 bg-transparent outline-none cursor-cell text-xs select-none ${isYellow ? 'font-bold text-slate-950' : ''}`}
                     />
                   </td>
@@ -1384,6 +1623,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       value={comp.total > 0 ? formatMoney(comp.total) : hasAnyRowValue || isYellow ? '-' : ''}
                       onFocus={() => handleCellFocus(rIdx, 8)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 8)}
+                      style={cellTextStyle(8)}
                       className="w-full h-full px-2 py-1.5 text-right font-mono font-bold text-slate-900 bg-transparent outline-none cursor-cell text-xs select-none"
                     />
                   </td>

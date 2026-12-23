@@ -468,6 +468,13 @@ export async function DELETE(
       return NextResponse.json({ error: 'ไม่พบเอกสาร' }, { status: 404 });
     }
 
+    if (!['DRAFT', 'IN_PROGRESS'].includes(document.status)) {
+      return NextResponse.json(
+        { error: 'ไม่อนุญาตให้ลบเอกสารที่ส่งรออนุมัติ อนุมัติแล้ว หรือส่งกลับแก้ไข' },
+        { status: 403 }
+      );
+    }
+
     // Delete document permanently so its sequence number is released and recycled
     await prisma.document.delete({
       where: { id },
