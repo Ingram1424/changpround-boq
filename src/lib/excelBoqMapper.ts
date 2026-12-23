@@ -4,19 +4,30 @@ export type CellColorMap = Record<string, { bg?: string; text?: string }>;
 
 const META_PREFIX = '__BOQ_META__:';
 
-export function encodeBoqItemMeta(meta: { cellColors?: CellColorMap; catColors?: CellColorMap }): string {
+export function encodeBoqItemMeta(meta: {
+  cellColors?: CellColorMap;
+  catColors?: CellColorMap;
+  internalNote?: string;
+  catInternalNote?: string;
+}): string {
   const hasCell = meta.cellColors && Object.keys(meta.cellColors).length > 0;
   const hasCat = meta.catColors && Object.keys(meta.catColors).length > 0;
-  if (!hasCell && !hasCat) return '';
+  const hasNote = Boolean(meta.internalNote && meta.internalNote.trim());
+  const hasCatNote = Boolean(meta.catInternalNote && meta.catInternalNote.trim());
+  if (!hasCell && !hasCat && !hasNote && !hasCatNote) return '';
   return `${META_PREFIX}${JSON.stringify({
     ...(hasCell ? { cellColors: meta.cellColors } : {}),
     ...(hasCat ? { catColors: meta.catColors } : {}),
+    ...(hasNote ? { internalNote: meta.internalNote } : {}),
+    ...(hasCatNote ? { catInternalNote: meta.catInternalNote } : {}),
   })}`;
 }
 
 export function decodeBoqItemMeta(notes?: string | null): {
   cellColors?: CellColorMap;
   catColors?: CellColorMap;
+  internalNote?: string;
+  catInternalNote?: string;
 } {
   if (!notes || !notes.startsWith(META_PREFIX)) return {};
   try {
@@ -24,6 +35,8 @@ export function decodeBoqItemMeta(notes?: string | null): {
     return {
       cellColors: parsed?.cellColors,
       catColors: parsed?.catColors,
+      internalNote: typeof parsed?.internalNote === 'string' ? parsed.internalNote : undefined,
+      catInternalNote: typeof parsed?.catInternalNote === 'string' ? parsed.catInternalNote : undefined,
     };
   } catch {
     return {};
@@ -87,7 +100,8 @@ function buildBoqItem(
   row: ExcelBoqRow,
   defaultQty = 0,
   itemCode?: string,
-  catColors?: CellColorMap
+  catColors?: CellColorMap,
+  catInternalNote?: string
 ): MappedBoqItem {
   const resolvedCode = itemCode !== undefined ? itemCode : (row.itemCode ?? '').trim();
   const isSubtotal = isSubtotalDescription(description, resolvedCode);
@@ -112,7 +126,12 @@ function buildBoqItem(
     laborAmount: lAmt,
     unitPrice,
     amount,
-    notes: encodeBoqItemMeta({ cellColors: row.cellColors, catColors }),
+    notes: encodeBoqItemMeta({
+      cellColors: row.cellColors,
+      catColors,
+      internalNote: row.internalNote,
+      catInternalNote,
+    }),
   };
 }
 
@@ -216,7 +235,9 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
           : sub.description.trim();
       const attachCatColors =
         !catHasSelfPrices && sIdx === 0 ? g.catRow?.cellColors : undefined;
-      items.push(buildBoqItem(items.length + 1, formattedDesc, sub, 0, subCode, attachCatColors));
+      const attachCatNote =
+        !catHasSelfPrices && sIdx === 0 ? g.catRow?.internalNote : undefined;
+      items.push(buildBoqItem(items.length + 1, formattedDesc, sub, 0, subCode, attachCatColors, attachCatNote));
     });
 
     return {
@@ -278,6 +299,7 @@ export function categoriesToExcelRows(
         materialPrice: it.materialPrice ? String(it.materialPrice) : '',
         laborPrice: it.laborPrice ? String(it.laborPrice) : '',
         ...(meta.cellColors ? { cellColors: meta.cellColors } : {}),
+        ...(meta.internalNote ? { internalNote: meta.internalNote } : {}),
       });
     } else {
       const firstIsSelfHeader =
@@ -289,6 +311,7 @@ export function categoriesToExcelRows(
       const headerIt = firstIsSelfHeader ? items[0] : null;
       const firstMeta = decodeBoqItemMeta(items[0]?.notes);
       const headerColors = firstIsSelfHeader ? firstMeta.cellColors : firstMeta.catColors;
+      const headerNote = firstIsSelfHeader ? firstMeta.internalNote : firstMeta.catInternalNote;
 
       rows.push({
         id: nextId(),
@@ -300,6 +323,7 @@ export function categoriesToExcelRows(
         materialPrice: headerIt?.materialPrice ? String(headerIt.materialPrice) : '',
         laborPrice: headerIt?.laborPrice ? String(headerIt.laborPrice) : '',
         ...(headerColors ? { cellColors: headerColors } : {}),
+        ...(headerNote ? { internalNote: headerNote } : {}),
       });
 
       const subItemsList = firstIsSelfHeader ? items.slice(1) : items;
@@ -323,6 +347,7 @@ export function categoriesToExcelRows(
           materialPrice: it.materialPrice ? String(it.materialPrice) : '',
           laborPrice: it.laborPrice ? String(it.laborPrice) : '',
           ...(meta.cellColors ? { cellColors: meta.cellColors } : {}),
+          ...(meta.internalNote ? { internalNote: meta.internalNote } : {}),
         });
       }
     }

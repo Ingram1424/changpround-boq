@@ -30,15 +30,39 @@ export interface ExcelBoqRow {
   materialPrice: string;
   laborPrice: string;
   cellColors?: Record<string, { bg?: string; text?: string }>;
+  internalNote?: string;
 }
 
 interface ExcelBoqGridProps {
   rows: ExcelBoqRow[];
   onChange: (rows: ExcelBoqRow[]) => void;
   showRowTypeColumn?: boolean;
+  showInternalNoteColumn?: boolean;
   /** Render flush inside a parent sheet card (no own rounded border or shadow). */
   embedded?: boolean;
 }
+
+const EXCEL_THEME_COLORS: string[][] = [
+  ['#ffffff', '#000000', '#e7e6e6', '#44546a', '#4472c4', '#ed7d31', '#a5a5a5', '#ffc000', '#5b9bd5', '#70ad47'],
+  ['#f2f2f2', '#7f7f7f', '#d0cece', '#d6dce4', '#d9e1f2', '#fce4d6', '#ededed', '#fff2cc', '#ddebf7', '#e2efda'],
+  ['#d9d9d9', '#595959', '#aeaaaa', '#acb9ca', '#b4c6e7', '#f8cbad', '#dbdbdb', '#ffe699', '#bdd7ee', '#c6e0b4'],
+  ['#bfbfbf', '#3f3f3f', '#757171', '#8497b0', '#8ea9db', '#f4b084', '#c9c9c9', '#ffd966', '#9bc2e6', '#a9d08e'],
+  ['#a6a6a6', '#262626', '#3a3838', '#333f4f', '#305496', '#c65911', '#7b7b7b', '#bf8f00', '#2f75b5', '#548235'],
+  ['#808080', '#0c0c0c', '#161616', '#222b35', '#203764', '#833c0c', '#525252', '#806000', '#1f4e78', '#375623'],
+];
+
+const EXCEL_STANDARD_COLORS: { hex: string; name: string }[] = [
+  { hex: '#c00000', name: 'แดงเข้ม' },
+  { hex: '#ff0000', name: 'แดง' },
+  { hex: '#ffc000', name: 'ส้มเหลือง' },
+  { hex: '#ffff00', name: 'เหลือง' },
+  { hex: '#92d050', name: 'เขียวอ่อน' },
+  { hex: '#00b050', name: 'เขียว' },
+  { hex: '#00b0f0', name: 'ฟ้า' },
+  { hex: '#0070c0', name: 'น้ำเงิน' },
+  { hex: '#002060', name: 'กรมท่า' },
+  { hex: '#7030a0', name: 'ม่วง' },
+];
 
 type ColKey =
   | 'items'
@@ -114,7 +138,7 @@ function formatMoney(n: number): string {
   return n.toLocaleString('th-TH', { maximumFractionDigits: 2 });
 }
 
-export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridProps) {
+export function ExcelBoqGrid({ rows, onChange, showInternalNoteColumn = false, embedded = false }: ExcelBoqGridProps) {
   const [activeCell, setActiveCell] = useState<{ row: number; col: number }>({ row: 0, col: 1 });
   const [selectionRange, setSelectionRange] = useState<{
     startRow: number;
@@ -936,47 +960,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
               <span className="hidden sm:inline">ไฮไลต์</span>
             </button>
             {openColorMenu === 'bg' && (
-              <div className="absolute right-0 mt-1.5 w-52 bg-white rounded-xl border border-slate-200 shadow-xl p-2.5 z-50 space-y-2">
-                <div className="text-[11px] font-bold text-slate-700">สีพื้นหลัง (ไฮไลต์)</div>
-                <div className="grid grid-cols-5 gap-1.5">
-                  {[
-                    { hex: '#fbffcd', name: 'เหลืองอ่อน' },
-                    { hex: '#fef08a', name: 'เหลือง' },
-                    { hex: '#dcfce7', name: 'เขียวอ่อน' },
-                    { hex: '#dbeafe', name: 'ฟ้าอ่อน' },
-                    { hex: '#fed7aa', name: 'ส้มอ่อน' },
-                    { hex: '#fce7f3', name: 'ชมพูอ่อน' },
-                    { hex: '#ede9fe', name: 'ม่วงอ่อน' },
-                    { hex: '#fee2e2', name: 'แดงอ่อน' },
-                    { hex: '#f1f5f9', name: 'เทาอ่อน' },
-                    { hex: '#cbd5e1', name: 'เทา' },
-                  ].map((c) => (
-                    <button
-                      key={c.hex}
-                      type="button"
-                      title={c.name}
-                      onClick={() => {
-                        setLastBgColor(c.hex);
-                        const minR = selectionBounds ? selectionBounds.minRow : activeCell.row;
-                        const maxR = selectionBounds ? selectionBounds.maxRow : activeCell.row;
-                        const minC = selectionBounds ? selectionBounds.minCol : activeCell.col;
-                        const maxC = selectionBounds ? selectionBounds.maxCol : activeCell.col;
-                        const next = rows.map((r, rI) => {
-                          if (rI < minR || rI > maxR) return r;
-                          const nextColors = { ...(r.cellColors || {}) };
-                          for (let cI = minC; cI <= maxC; cI++) {
-                            nextColors[String(cI)] = { ...(nextColors[String(cI)] || {}), bg: c.hex };
-                          }
-                          return { ...r, cellColors: nextColors };
-                        });
-                        onChange(next);
-                        setOpenColorMenu(null);
-                      }}
-                      className="w-7 h-7 rounded-md border border-slate-300 hover:scale-110 transition"
-                      style={{ backgroundColor: c.hex }}
-                    />
-                  ))}
-                </div>
+              <div className="absolute right-0 mt-1.5 w-60 bg-white rounded-xl border border-slate-200 shadow-2xl p-3 z-50 space-y-2.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -999,10 +983,105 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                     onChange(next);
                     setOpenColorMenu(null);
                   }}
-                  className="w-full py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold text-slate-600 transition"
+                  className="w-full py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold text-slate-700 flex items-center gap-2 transition"
                 >
-                  ไม่มีสี (ล้างไฮไลต์)
+                  <span className="w-4 h-4 rounded border border-slate-300 bg-white inline-block" />
+                  <span>ไม่มีสี (ล้างไฮไลต์)</span>
                 </button>
+
+                <div>
+                  <div className="text-[10.5px] font-bold text-slate-500 mb-1">สีของธีม</div>
+                  <div className="space-y-1">
+                    {EXCEL_THEME_COLORS.map((rowColors, rowIdx) => (
+                      <div key={rowIdx} className="grid grid-cols-10 gap-1">
+                        {rowColors.map((hex) => (
+                          <button
+                            key={`${rowIdx}-${hex}`}
+                            type="button"
+                            onClick={() => {
+                              setLastBgColor(hex);
+                              const minR = selectionBounds ? selectionBounds.minRow : activeCell.row;
+                              const maxR = selectionBounds ? selectionBounds.maxRow : activeCell.row;
+                              const minC = selectionBounds ? selectionBounds.minCol : activeCell.col;
+                              const maxC = selectionBounds ? selectionBounds.maxCol : activeCell.col;
+                              const next = rows.map((r, rI) => {
+                                if (rI < minR || rI > maxR) return r;
+                                const nextColors = { ...(r.cellColors || {}) };
+                                for (let cI = minC; cI <= maxC; cI++) {
+                                  nextColors[String(cI)] = { ...(nextColors[String(cI)] || {}), bg: hex };
+                                }
+                                return { ...r, cellColors: nextColors };
+                              });
+                              onChange(next);
+                              setOpenColorMenu(null);
+                            }}
+                            className="w-4 h-4 rounded-[2px] border border-slate-300 hover:scale-125 transition"
+                            style={{ backgroundColor: hex }}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="text-[10.5px] font-bold text-slate-500 mb-1">สีมาตรฐาน</div>
+                  <div className="grid grid-cols-10 gap-1">
+                    {EXCEL_STANDARD_COLORS.map((c) => (
+                      <button
+                        key={c.hex}
+                        type="button"
+                        title={c.name}
+                        onClick={() => {
+                          setLastBgColor(c.hex);
+                          const minR = selectionBounds ? selectionBounds.minRow : activeCell.row;
+                          const maxR = selectionBounds ? selectionBounds.maxRow : activeCell.row;
+                          const minC = selectionBounds ? selectionBounds.minCol : activeCell.col;
+                          const maxC = selectionBounds ? selectionBounds.maxCol : activeCell.col;
+                          const next = rows.map((r, rI) => {
+                            if (rI < minR || rI > maxR) return r;
+                            const nextColors = { ...(r.cellColors || {}) };
+                            for (let cI = minC; cI <= maxC; cI++) {
+                              nextColors[String(cI)] = { ...(nextColors[String(cI)] || {}), bg: c.hex };
+                            }
+                            return { ...r, cellColors: nextColors };
+                          });
+                          onChange(next);
+                          setOpenColorMenu(null);
+                        }}
+                        className="w-4 h-4 rounded-[2px] border border-slate-300 hover:scale-125 transition"
+                        style={{ backgroundColor: c.hex }}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <label className="w-full py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold text-slate-700 flex items-center gap-2 cursor-pointer transition">
+                  <span className="w-4 h-4 rounded-full bg-gradient-to-tr from-rose-500 via-amber-400 to-blue-500 border border-slate-300 inline-block" />
+                  <span>สีเพิ่มเติม...</span>
+                  <input
+                    type="color"
+                    value={lastBgColor}
+                    onChange={(e) => {
+                      const hex = e.target.value;
+                      setLastBgColor(hex);
+                      const minR = selectionBounds ? selectionBounds.minRow : activeCell.row;
+                      const maxR = selectionBounds ? selectionBounds.maxRow : activeCell.row;
+                      const minC = selectionBounds ? selectionBounds.minCol : activeCell.col;
+                      const maxC = selectionBounds ? selectionBounds.maxCol : activeCell.col;
+                      const next = rows.map((r, rI) => {
+                        if (rI < minR || rI > maxR) return r;
+                        const nextColors = { ...(r.cellColors || {}) };
+                        for (let cI = minC; cI <= maxC; cI++) {
+                          nextColors[String(cI)] = { ...(nextColors[String(cI)] || {}), bg: hex };
+                        }
+                        return { ...r, cellColors: nextColors };
+                      });
+                      onChange(next);
+                    }}
+                    className="sr-only"
+                  />
+                </label>
               </div>
             )}
           </div>
@@ -1024,49 +1103,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
               />
             </button>
             {openColorMenu === 'text' && (
-              <div className="absolute right-0 mt-1.5 w-48 bg-white rounded-xl border border-slate-200 shadow-xl p-2.5 z-50 space-y-2">
-                <div className="text-[11px] font-bold text-slate-700">สีตัวอักษร</div>
-                <div className="grid grid-cols-5 gap-1.5">
-                  {[
-                    { hex: '#dc2626', name: 'แดง' },
-                    { hex: '#2563eb', name: 'น้ำเงิน' },
-                    { hex: '#15803d', name: 'เขียว' },
-                    { hex: '#ea580c', name: 'ส้ม' },
-                    { hex: '#7e22ce', name: 'ม่วง' },
-                    { hex: '#be185d', name: 'ชมพูเข้ม' },
-                    { hex: '#0f766e', name: 'เขียวมิ้นท์' },
-                    { hex: '#b45309', name: 'น้ำตาล' },
-                    { hex: '#475569', name: 'เทา' },
-                    { hex: '#000000', name: 'ดำ' },
-                  ].map((c) => (
-                    <button
-                      key={c.hex}
-                      type="button"
-                      title={c.name}
-                      onClick={() => {
-                        setLastTextColor(c.hex);
-                        const minR = selectionBounds ? selectionBounds.minRow : activeCell.row;
-                        const maxR = selectionBounds ? selectionBounds.maxRow : activeCell.row;
-                        const minC = selectionBounds ? selectionBounds.minCol : activeCell.col;
-                        const maxC = selectionBounds ? selectionBounds.maxCol : activeCell.col;
-                        const next = rows.map((r, rI) => {
-                          if (rI < minR || rI > maxR) return r;
-                          const nextColors = { ...(r.cellColors || {}) };
-                          for (let cI = minC; cI <= maxC; cI++) {
-                            nextColors[String(cI)] = { ...(nextColors[String(cI)] || {}), text: c.hex };
-                          }
-                          return { ...r, cellColors: nextColors };
-                        });
-                        onChange(next);
-                        setOpenColorMenu(null);
-                      }}
-                      className="w-7 h-7 rounded-md border border-slate-300 hover:scale-110 transition flex items-center justify-center font-bold text-xs bg-white"
-                      style={{ color: c.hex }}
-                    >
-                      A
-                    </button>
-                  ))}
-                </div>
+              <div className="absolute right-0 mt-1.5 w-60 bg-white rounded-xl border border-slate-200 shadow-2xl p-3 z-50 space-y-2.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -1089,10 +1126,105 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                     onChange(next);
                     setOpenColorMenu(null);
                   }}
-                  className="w-full py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold text-slate-600 transition"
+                  className="w-full py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold text-slate-700 flex items-center gap-2 transition"
                 >
-                  อัตโนมัติ (สีดำปกติ)
+                  <span className="w-4 h-4 rounded border border-slate-300 bg-black inline-block" />
+                  <span>อัตโนมัติ (สีดำปกติ)</span>
                 </button>
+
+                <div>
+                  <div className="text-[10.5px] font-bold text-slate-500 mb-1">สีของธีม</div>
+                  <div className="space-y-1">
+                    {EXCEL_THEME_COLORS.map((rowColors, rowIdx) => (
+                      <div key={rowIdx} className="grid grid-cols-10 gap-1">
+                        {rowColors.map((hex) => (
+                          <button
+                            key={`${rowIdx}-${hex}`}
+                            type="button"
+                            onClick={() => {
+                              setLastTextColor(hex);
+                              const minR = selectionBounds ? selectionBounds.minRow : activeCell.row;
+                              const maxR = selectionBounds ? selectionBounds.maxRow : activeCell.row;
+                              const minC = selectionBounds ? selectionBounds.minCol : activeCell.col;
+                              const maxC = selectionBounds ? selectionBounds.maxCol : activeCell.col;
+                              const next = rows.map((r, rI) => {
+                                if (rI < minR || rI > maxR) return r;
+                                const nextColors = { ...(r.cellColors || {}) };
+                                for (let cI = minC; cI <= maxC; cI++) {
+                                  nextColors[String(cI)] = { ...(nextColors[String(cI)] || {}), text: hex };
+                                }
+                                return { ...r, cellColors: nextColors };
+                              });
+                              onChange(next);
+                              setOpenColorMenu(null);
+                            }}
+                            className="w-4 h-4 rounded-[2px] border border-slate-300 hover:scale-125 transition"
+                            style={{ backgroundColor: hex }}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="text-[10.5px] font-bold text-slate-500 mb-1">สีมาตรฐาน</div>
+                  <div className="grid grid-cols-10 gap-1">
+                    {EXCEL_STANDARD_COLORS.map((c) => (
+                      <button
+                        key={c.hex}
+                        type="button"
+                        title={c.name}
+                        onClick={() => {
+                          setLastTextColor(c.hex);
+                          const minR = selectionBounds ? selectionBounds.minRow : activeCell.row;
+                          const maxR = selectionBounds ? selectionBounds.maxRow : activeCell.row;
+                          const minC = selectionBounds ? selectionBounds.minCol : activeCell.col;
+                          const maxC = selectionBounds ? selectionBounds.maxCol : activeCell.col;
+                          const next = rows.map((r, rI) => {
+                            if (rI < minR || rI > maxR) return r;
+                            const nextColors = { ...(r.cellColors || {}) };
+                            for (let cI = minC; cI <= maxC; cI++) {
+                              nextColors[String(cI)] = { ...(nextColors[String(cI)] || {}), text: c.hex };
+                            }
+                            return { ...r, cellColors: nextColors };
+                          });
+                          onChange(next);
+                          setOpenColorMenu(null);
+                        }}
+                        className="w-4 h-4 rounded-[2px] border border-slate-300 hover:scale-125 transition"
+                        style={{ backgroundColor: c.hex }}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <label className="w-full py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold text-slate-700 flex items-center gap-2 cursor-pointer transition">
+                  <span className="w-4 h-4 rounded-full bg-gradient-to-tr from-rose-500 via-amber-400 to-blue-500 border border-slate-300 inline-block" />
+                  <span>สีเพิ่มเติม...</span>
+                  <input
+                    type="color"
+                    value={lastTextColor}
+                    onChange={(e) => {
+                      const hex = e.target.value;
+                      setLastTextColor(hex);
+                      const minR = selectionBounds ? selectionBounds.minRow : activeCell.row;
+                      const maxR = selectionBounds ? selectionBounds.maxRow : activeCell.row;
+                      const minC = selectionBounds ? selectionBounds.minCol : activeCell.col;
+                      const maxC = selectionBounds ? selectionBounds.maxCol : activeCell.col;
+                      const next = rows.map((r, rI) => {
+                        if (rI < minR || rI > maxR) return r;
+                        const nextColors = { ...(r.cellColors || {}) };
+                        for (let cI = minC; cI <= maxC; cI++) {
+                          nextColors[String(cI)] = { ...(nextColors[String(cI)] || {}), text: hex };
+                        }
+                        return { ...r, cellColors: nextColors };
+                      });
+                      onChange(next);
+                    }}
+                    className="sr-only"
+                  />
+                </label>
               </div>
             )}
           </div>
@@ -1154,7 +1286,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
         ref={tableContainerRef}
         className={`overflow-x-auto always-scrollbar ${isDragging ? 'select-none' : ''}`}
       >
-        <table className="w-full border-collapse text-xs table-fixed min-w-[960px]">
+        <table className={`w-full border-collapse text-xs table-fixed ${showInternalNoteColumn ? 'min-w-[1120px]' : 'min-w-[960px]'}`}>
           <colgroup>
             <col className="w-8" />
             <col className="w-12" />
@@ -1166,6 +1298,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
             <col className="w-20" />
             <col className="w-20" />
             <col className="w-24" />
+            {showInternalNoteColumn && <col className="w-40" />}
           </colgroup>
           <thead>
             {/* Excel Column Letters A - I */}
@@ -1197,6 +1330,11 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                   </th>
                 );
               })}
+              {showInternalNoteColumn && (
+                <th className="border-l border-slate-300 p-1 text-center font-mono text-[10.5px] text-slate-600 bg-[#e9ecef]">
+                  J (ภายใน • ไม่พิมพ์)
+                </th>
+              )}
             </tr>
 
             {/* Thai Quotation Table Header matching Chang Pround template */}
@@ -1240,6 +1378,11 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
               >
                 ราคารวม
               </th>
+              {showInternalNoteColumn && (
+                <th className="border-l border-slate-700 p-1.5 text-center bg-slate-100 text-slate-700">
+                  โน้ต / ต้นทุนภายใน
+                </th>
+              )}
             </tr>
           </thead>
 
@@ -1627,6 +1770,21 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       className="w-full h-full px-2 py-1.5 text-right font-mono font-bold text-slate-900 bg-transparent outline-none cursor-cell text-xs select-none"
                     />
                   </td>
+                  {showInternalNoteColumn && (
+                    <td className="border-l border-slate-200 bg-slate-50/80 p-0">
+                      <input
+                        type="text"
+                        value={row.internalNote || ''}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          const next = rows.map((r, i) => (i === rIdx ? { ...r, internalNote: val } : r));
+                          onChange(next);
+                        }}
+                        placeholder="โน้ต / เลขจด..."
+                        className="w-full h-full px-2 py-1.5 text-xs text-slate-700 bg-transparent outline-none placeholder:text-slate-400"
+                      />
+                    </td>
+                  )}
                 </tr>
               );
             })}

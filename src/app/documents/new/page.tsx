@@ -165,6 +165,7 @@ function NewDocumentForm() {
   const [photoBoard, setPhotoBoard] = useState<PhotoBoardData>({ pages: [] });
   const [internalRefs, setInternalRefs] = useState<InternalRefData>({ images: [], notes: [] });
   const [showInternalRef, setShowInternalRef] = useState(false);
+  const [showInternalNoteColumn, setShowInternalNoteColumn] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   // File Attachment State (PDF, Excel, Scan, etc.)
@@ -1003,6 +1004,19 @@ function NewDocumentForm() {
             <div className="flex flex-wrap items-center gap-2 px-2 py-1.5">
               <button
                 type="button"
+                onClick={() => setShowInternalNoteColumn((prev) => !prev)}
+                title="แสดง/ซ่อนคอลัมน์โน้ตภายใน (เห็นแค่ในเว็บ ไม่ติดออก PDF)"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-bold border transition ${
+                  showInternalNoteColumn
+                    ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
+                    : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
+                }`}
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>คอลัมน์โน้ตภายใน</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setShowInternalRef((prev) => !prev)}
                 title="เอกสารอ้างอิงภายใน (ไม่ติดออก PDF)"
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-bold border transition ${
@@ -1081,7 +1095,7 @@ function NewDocumentForm() {
 
             {creationMode === 'table' && (
               <>
-                <ExcelBoqGrid rows={excelRows} onChange={handleExcelRowsChange} embedded />
+                <ExcelBoqGrid rows={excelRows} onChange={handleExcelRowsChange} showInternalNoteColumn={showInternalNoteColumn} embedded />
                 <SheetTotalsBlock
                   totals={totals}
                   overheadType={overheadType}

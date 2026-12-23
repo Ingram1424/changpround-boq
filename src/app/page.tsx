@@ -730,15 +730,6 @@ export default function DashboardPage() {
                             >
                               <GitBranch className="w-4 h-4" />
                             </Link>
-
-                            {/* Print / PDF */}
-                            <Link
-                              href={`/documents/${doc.id}/print`}
-                              title="พิมพ์ / ส่งออก PDF"
-                              className="p-1.5 rounded hover:bg-amber-50 text-slate-600 hover:text-amber-700 transition"
-                            >
-                              <Printer className="w-4 h-4" />
-                            </Link>
                           </div>
                         </td>
                       </tr>
