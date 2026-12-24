@@ -23,7 +23,7 @@ const BLUE_SUBTOTAL_STYLE: React.CSSProperties = {
 };
 
 const YELLOW_SUBTOTAL_STYLE: React.CSSProperties = {
-  backgroundColor: '#fbffcd',
+  backgroundColor: '#fff2cc',
   WebkitPrintColorAdjust: 'exact',
   printColorAdjust: 'exact',
 };
@@ -288,7 +288,7 @@ export default function QuotationPaper({
       row.laborAmount > 0 ||
       row.rowTotal > 0;
     const rowStyle = isYellow ? YELLOW_SUBTOTAL_STYLE : undefined;
-    const rowBgClass = isYellow ? 'bg-[#fbffcd] font-bold border-b border-black' : 'border-b border-black';
+    const rowBgClass = isYellow ? 'bg-[#fff2cc] font-bold border-b border-black' : 'border-b border-black';
     const getCellColorStyle = (colIdx: number): React.CSSProperties | undefined => {
       const c = row.cellColors?.[String(colIdx)];
       if (!c || (!c.bg && !c.text)) return undefined;

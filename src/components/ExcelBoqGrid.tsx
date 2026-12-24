@@ -1475,7 +1475,7 @@ export function ExcelBoqGrid({ rows, onChange, showInternalNoteColumn = false, e
                     dragRowIdx === rIdx ? 'opacity-50' : ''
                   } ${
                     isYellow
-                      ? 'bg-[#fbffcd] font-bold'
+                      ? 'bg-[#fff2cc] font-bold'
                       : isCat
                         ? 'bg-slate-50/70'
                         : 'bg-white'
@@ -1668,7 +1668,7 @@ export function ExcelBoqGrid({ rows, onChange, showInternalNoteColumn = false, e
                     onMouseDown={(e) => handleCellMouseDown(e, rIdx, 5, true)}
                     onMouseEnter={() => handleCellMouseEnter(rIdx, 5)}
                     style={cellSelectionStyle(5)}
-                    className={`border-r border-slate-200 p-0 ${isYellow ? 'bg-[#fbffcd]' : 'bg-emerald-50/25'} cursor-cell ${cellRing(
+                    className={`border-r border-slate-200 p-0 ${isYellow ? 'bg-[#fff2cc]' : 'bg-emerald-50/25'} cursor-cell ${cellRing(
                       5
                     )}`}
                   >
@@ -1732,7 +1732,7 @@ export function ExcelBoqGrid({ rows, onChange, showInternalNoteColumn = false, e
                     onMouseDown={(e) => handleCellMouseDown(e, rIdx, 7, true)}
                     onMouseEnter={() => handleCellMouseEnter(rIdx, 7)}
                     style={cellSelectionStyle(7)}
-                    className={`border-r border-slate-200 p-0 ${isYellow ? 'bg-[#fbffcd]' : 'bg-emerald-50/25'} cursor-cell ${cellRing(
+                    className={`border-r border-slate-200 p-0 ${isYellow ? 'bg-[#fff2cc]' : 'bg-emerald-50/25'} cursor-cell ${cellRing(
                       7
                     )}`}
                   >
@@ -1755,7 +1755,7 @@ export function ExcelBoqGrid({ rows, onChange, showInternalNoteColumn = false, e
                     onMouseDown={(e) => handleCellMouseDown(e, rIdx, 8, true)}
                     onMouseEnter={() => handleCellMouseEnter(rIdx, 8)}
                     style={cellSelectionStyle(8)}
-                    className={`p-0 ${isYellow ? 'bg-[#fbffcd]' : 'bg-slate-50/60'} cursor-cell ${cellRing(8)}`}
+                    className={`p-0 ${isYellow ? 'bg-[#fff2cc]' : 'bg-slate-50/60'} cursor-cell ${cellRing(8)}`}
                   >
                     <input
                       ref={(el) => {
