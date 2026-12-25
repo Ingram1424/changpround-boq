@@ -12,6 +12,7 @@ export async function GET() {
 
   const [
     totalDocs,
+    draftDocs,
     inProgressDocs,
     completedDocs,
     totalProjects,
@@ -19,6 +20,11 @@ export async function GET() {
     recentDocs,
   ] = await Promise.all([
     prisma.document.count(),
+    prisma.document.count({
+      where: {
+        status: { in: ['DRAFT', 'IN_PROGRESS', 'RETURNED'] },
+      },
+    }),
     prisma.document.count({
       where: {
         status: { in: ['DRAFT', 'IN_PROGRESS', 'PENDING_REVIEW', 'RETURNED'] },
@@ -57,6 +63,7 @@ export async function GET() {
   return NextResponse.json({
     stats: {
       total: totalDocs,
+      draft: draftDocs,
       inProgress: inProgressDocs,
       completed: completedDocs,
       totalProjects,

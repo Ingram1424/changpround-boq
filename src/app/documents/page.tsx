@@ -50,22 +50,22 @@ function DocumentsPageContent() {
   const [dbYears, setDbYears] = useState<any[]>([]);
   const [fetching, setFetching] = useState(true);
 
-  // Workflow Tabs: 'all' | 'pending' | 'approved'
+  // Workflow Tabs: 'all' | 'draft' | 'pending' | 'approved'
   const initialTab = searchParamsHook.get('tab');
-  const [workflowTab, setWorkflowTab] = useState<'all' | 'pending' | 'approved'>(
-    initialTab === 'pending' || initialTab === 'approved' ? initialTab : 'all'
+  const [workflowTab, setWorkflowTab] = useState<'all' | 'draft' | 'pending' | 'approved'>(
+    initialTab === 'draft' || initialTab === 'pending' || initialTab === 'approved' ? initialTab : 'all'
   );
 
   useEffect(() => {
     const t = searchParamsHook.get('tab');
-    if (t === 'pending' || t === 'approved') {
+    if (t === 'draft' || t === 'pending' || t === 'approved') {
       setWorkflowTab(t);
     } else {
       setWorkflowTab('all');
     }
   }, [searchParamsHook]);
 
-  const handleSelectWorkflowTab = (tab: 'all' | 'pending' | 'approved') => {
+  const handleSelectWorkflowTab = (tab: 'all' | 'draft' | 'pending' | 'approved') => {
     setWorkflowTab(tab);
     const params = new URLSearchParams(searchParamsHook.toString());
     if (tab === 'all') {
@@ -383,6 +383,9 @@ function DocumentsPageContent() {
 
   // Workflow Tab Filtering
   const filteredDocuments = documents.filter((doc) => {
+    if (workflowTab === 'draft') {
+      return ['DRAFT', 'IN_PROGRESS', 'RETURNED'].includes(doc.status);
+    }
     if (workflowTab === 'pending') {
       return ['PENDING_REVIEW', 'DRAFT', 'IN_PROGRESS', 'RETURNED'].includes(doc.status);
     }
@@ -392,6 +395,7 @@ function DocumentsPageContent() {
     return true;
   });
 
+  const draftCount = documents.filter((d) => ['DRAFT', 'IN_PROGRESS', 'RETURNED'].includes(d.status)).length;
   const pendingCount = documents.filter((d) => ['PENDING_REVIEW', 'DRAFT', 'IN_PROGRESS', 'RETURNED'].includes(d.status)).length;
   const approvedCount = documents.filter((d) => ['APPROVED', 'SENT', 'ACCEPTED'].includes(d.status)).length;
 
@@ -443,6 +447,27 @@ function DocumentsPageContent() {
             <span>📋 เอกสารทั้งหมด</span>
             <span className="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-700 font-semibold">
               {documents.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSelectWorkflowTab('draft')}
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs md:text-sm font-bold border-b-2 transition ${
+              workflowTab === 'draft'
+                ? 'border-sky-600 text-sky-700'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <span>📝 กำลังจัดทำ (Draft)</span>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[11px] ${
+                draftCount > 0
+                  ? 'bg-sky-100 text-sky-800 font-extrabold ring-1 ring-sky-300'
+                  : 'bg-slate-100 text-slate-500 font-semibold'
+              }`}
+            >
+              {draftCount}
             </span>
           </button>
 
